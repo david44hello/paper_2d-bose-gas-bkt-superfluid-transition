@@ -1,0 +1,2287 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,mathtools,booktabs,enumitem}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black,hypertexnames=false]{hyperref}
+
+\hypersetup{
+  pdftitle={Berezinskii-Kosterlitz-Thouless Superfluid Transition Proven for Dilute 2D Continuum Bose Gases},
+  pdfauthor={Dave Goel}
+}
+
+\setlength{\emergencystretch}{2em}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+
+\title[BKT Superfluid Transition in Dilute 2D Bose Gases]{Berezinskii--Kosterlitz--Thouless Superfluid Transition Proven for Dilute 2D Continuum Bose Gases}
+\author{Dave Goel}
+\subjclass[2020]{Primary 82B10, 82B26; Secondary 82B21, 82B44}
+\keywords{two-dimensional Bose gas, Berezinskii--Kosterlitz--Thouless transition, superfluidity, algebraic order, planar synchronization, Nishimori line, planar $XY$ model}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\vspace{-1.2\baselineskip}
+\footnotesize $\vphantom{1}$\href{https://doi.org/10.5281/zenodo.25435167}{First version: December 20, 2026}.\footnotemark[1]\quad This version: December 20, 2026.
+\end{center}
+\vspace{0.5\baselineskip}
+
+\begin{abstract}
+We prove a Berezinskii--Kosterlitz--Thouless transition in the sense of distinct superfluid and normal regimes for the two-dimensional continuum Bose gas. We work in the canonical ensemble on square tori with any fixed nonnegative measurable radial finite-range repulsion of positive scattering length, including hard disks. For each sufficiently small fixed density $\rho$ (depending on the interaction) and each fixed positive temperature $T$ in the interval $0<T\le \rho/(\ell\log\ell)$, where $\ell=\log(1/\rho)$, the thermodynamic lower limit of the superfluid fraction is strictly positive and the one-particle density matrix satisfies pointwise upper and lower inverse-power bounds up to the system size; our lower bound applies at each fixed positive temperature and gives no conclusion as $T\downarrow 0$. At temperatures exceeding the predicted dilute transition scale $4\pi\rho/\log\log(1/\rho)$ by any fixed positive relative margin, and for sufficiently small density depending on the interaction and that margin, the superfluid fraction vanishes exponentially in the side length and the correlations decay exponentially in distance. Our canonical upper bound has the predicted leading constant, while the interval on which we prove superfluidity is smaller; the precise transition temperature, equality of the two endpoints, exact decay exponents, and a universal jump remain open. We extract independent choices from interacting Brownian paths and estimate their winding and open correlations by correcting integer errors in observed phase differences at successive scales. The resulting planar synchronization theorem also gives power-law correlations and positive twist response at low temperature for the disorder average of the planar $XY$ model on the Nishimori line, and we prove exponential bounds for both disorder-averaged quantities at high temperature.\footnotemark[2]\textsuperscript{,}\footnotemark[3]
+\end{abstract}
+\footnotetext[1]{Public chronology (all times UTC): 2026-12-20, 01:55 UTC --- v1 (Zenodo / DataCite DOI): Registered \href{https://doi.org/10.5281/zenodo.25435167}{doi:10.5281/zenodo.25435167} (latest version at \href{https://doi.org/10.5281/zenodo.25435166}{doi:10.5281/zenodo.25435166});\\ GitHub (tag \texttt{v1}): \url{https://github.com/david44hello/paper_2d-bose-gas-bkt-superfluid-transition/tree/v1}}
+\footnotetext[2]{Lean formalization forthcoming.}
+\footnotetext[3]{Polished version of paper forthcoming.}
+
+\section{The two phases}
+A two-dimensional Bose fluid can lose phase coherence over very long distances
+and still respond to a twist across the entire sample. Our results distinguish
+the two effects directly in the interacting quantum gas.
+\begin{itemize}[leftmargin=*]
+\item For $0<T\le\rho/(\ell\log\ell)$, where $\ell=\log(1/\rho)$,
+we prove positive superfluid response and algebraic order in the
+sense of two-sided power bounds. In particular
+the zero-momentum occupation is subextensive in this phase.
+\item We prove exponential suppression of winding and of spatial
+correlations above the predicted leading transition scale, with
+the same temperature bound for both phenomena.
+\item We prove a planar phase reconstruction theorem with dependent erasures.
+It also distinguishes the low- and high-temperature regimes of the
+disorder-averaged correlation and twist response of the $XY$ model
+in the setting of Garban and Spencer's Question 2 \cite{GS}.
+\end{itemize}
+
+Let $\Lambda_L=(\mathbb R/L\mathbb Z)^2$, $V=L^2$ and let $v$ be a
+nonnegative measurable radial potential of finite range on $\mathbb R^2$,
+nonzero on a set of positive area. This is the repulsive case of positive
+scattering length. We allow the value $+\infty$, in particular a hard disk,
+and use the periodic interaction for $L$ greater than twice the range.
+In units $\hbar=2m_{\rm particle}=k_B=1$, the Hamiltonian on the symmetric
+$N$-particle space with twist $\theta$ in radians is
+\[
+ H_N(\theta)=\sum_{j=1}^N(-i\nabla_j-\theta e_1/L)^2
+                         +\sum_{i<j}v(x_i-x_j).
+\]
+The Gibbs operators are understood by increasing bounded truncations of
+the interaction, extended by zero on excluded configurations. Equivalently
+we use the corresponding Brownian weights. Write $\beta=1/T$,
+$Z_N(\theta)=\operatorname{Tr}\exp(-\beta H_N(\theta))$,
+$Z_N=Z_N(0)$ and let $\Gamma$ be the normalized untwisted Gibbs state.
+Define the one-particle density matrix and superfluid fraction by
+\[
+ \gamma=N\operatorname{Tr}_{2,\ldots,N}\Gamma,\qquad
+ f_s=\frac{L^2}{2N}
+       \left.\frac{d^2}{d\theta^2}(-T\log Z_N(\theta))\right|_{\theta=0}.
+\]
+Absolute distances $|z|_L$ are shortest Euclidean distances on the torus.
+Fix the length unit before setting $\ell=\log(1/\rho)$.
+
+\begin{theorem}\label{thm:gas}
+For each such $v$ there are $0<\rho_0<e^{-e}$ and $C_*>0$ with
+the following properties. Fix $0<\rho<\rho_0$ and $T>0$. We take
+$\rho_0$ small enough that $\log\ell-\log\log\ell-C_*>1$ throughout
+this range. Take $N/L^2\to\rho$,
+$L\to\infty$. For all sufficiently large samples the following estimates
+hold, with positive constants independent of $N,L$ and the positions.
+\begin{enumerate}[label=(\alph*)]
+\item If $0<T\le \rho/(\ell\log\ell)$, then
+\[
+ f_s\ge c T/\rho,\qquad
+ c_{\rho,T}(1+|z|_L)^{-1/2}
+       \le \gamma(x,x+z)
+       \le C_{\rho,T}(1+|z|_L)^{-\nu_{\rho,T}}
+\]
+for some $\nu_{\rho,T}>0$.
+\item If $T\ge 4\pi\rho/(\log\ell-\log\log\ell-C_*)$, then
+\[
+ 0\le f_s\le C_{\rho,T}e^{-c_{\rho,T} L},\qquad
+ 0\le\gamma(x,x+z)\le C_{\rho,T}e^{-c_{\rho,T}|z|_L}.
+\]
+\end{enumerate}
+Constants may depend on the interaction.
+\end{theorem}
+
+Define $T_-(\rho)$ as the supremum of $t$ for which every $0<T<t$
+has strictly positive thermodynamic lower limit of $f_s$ and pointwise
+two-sided inverse-power bounds with positive exponents uniform in large
+samples. Define $T_+(\rho)$ as the infimum of $t$ above which both
+exponential estimates hold at every fixed temperature. Then
+\[
+      0<\rho/(\ell\log\ell)\le T_-(\rho)\le T_+(\rho)
+           \le \frac{4\pi\rho}{\log\ell-\log\log\ell-C_*}<\infty .
+\]
+The middle inequality follows from incompatibility of the estimates.
+In particular the upper endpoint satisfies
+\[
+       \limsup_{\rho\downarrow0}
+                \frac{T_+(\rho)\log\ell}{4\pi\rho}\le 1 .
+\]
+We use the term BKT transition in this qualitative sense.
+The result leaves open the intervening temperatures, equality of the
+two endpoints, the sharp dilute asymptotics and the Nelson--Kosterlitz
+jump. The two powers in (a) need not agree. Integrating the upper bound
+gives $o(N)$ particles in the constant orbital. The lower bound makes
+the integral of the correlation diverge with the size of the sample.
+The bound $cT/\rho$ gives a positive thermodynamic lower limit
+at each stated $T>0$. It gives no conclusion about the limit
+of the fraction as $T\downarrow0$.
+
+\paragraph{Relation to earlier work}
+The distinction between algebraic and exponential order goes back
+to Berezinskii and Kosterlitz--Thouless \cite{Berez,KT}. The original
+planar spin models and the continuum quantum gas have different
+microscopic degrees of freedom. Seiringer and Ueltschi \cite{SU}
+obtained exponential decay of the one-body kernel by grand canonical
+estimates at the predicted leading scale $4\pi\rho/\log\ell$.
+We control the twist and correlations together at fixed particle
+number on that same leading scale. Our low-temperature estimates use
+the localization and path ideas of \cite{DU,Price}, developed for
+condensation in three dimensions. The winding formulation is due to
+Pollock and Ceperley \cite{PC}. Related three-dimensional work on condensation and the superfluid fraction includes
+\cite{AL,Three,GoelBH}, while the Nelson--Kosterlitz universal jump $2/\pi$ in
+two-dimensional lattice $XY$ and Villain models is established in \cite{GoelNK}. Paths with a uniform
+exponential moment for the number of intersections of two independent
+routes are useful in three dimensions. In two dimensions the energy
+of a unit current already grows logarithmically with separation.
+Instead of comparing routes, we retain a random collection of local
+binary choices and estimate a phase from the resulting observations.
+
+\paragraph{Proof outline}
+We first give a discrete theorem for phase differences on a torus.
+It supplies two tests, one for a twist and one for a prescribed pair
+of sites. A Fourier measurement turns these into a conditional variance
+and an overlap of integer current laws. Next we prove local density,
+isolation and Brownian motion estimates on a grid in the gas. They allow
+us to extract precisely such currents from a short time slab. The
+remaining upper bounds use spatial conjugation and a canonical
+partition function estimate. The final section treats the disordered
+spin application.
+
+\section{Two tests for planar phase observations}\label{sec:tests}
+
+We orient the edges of the square torus $(\mathbb Z/n\mathbb Z)^2$
+east and north. Write $\nabla\theta(e)=\theta_v-\theta_u$ on $e=(u,v)$,
+and let $h$ equal $1/n$ on eastward edges and zero on northward edges.
+All phases are measured in turns. Put $\mathrm e(s)=\exp(2\pi i s)$.
+An observed mask $m$ marks erased edges by ones. For every set of edges $S$,
+\begin{equation}\label{eq:mask}
+                 \mathbb P(m_e=1\ \forall e\in S)\le p^{|S|}.
+\end{equation}
+The mask need not have independent entries. Given the mask, the errors
+$\xi_e$ are independent, with symmetric densities on $[-1/2,1/2]$
+depending only on the edge and its own mask entry. On unerased edges
+$\mathbb E(\xi_e^2\mid m)\le \sigma^2$. On erased edges one may generate
+uniform independent observations. We observe
+\[
+                    Y=\nabla\theta+t h+\xi\pmod 1.
+\]
+
+\begin{theorem}[Two-dimensional synchronization]\label{thm:sync}
+For every $\alpha>0$ there are positive $p_0,\sigma_0,c$ such that,
+for $p\le p_0,\sigma\le\sigma_0$ and $n$ sufficiently large,
+the following measurable tests of modulus at most one exist.
+\begin{enumerate}
+\item There is a test $W$ invariant under addition of a gradient and
+satisfying $W(Y+t'h,m)=\mathrm e(t')W(Y,m)$, with
+$\mathbb E W(Y,m)=w\,\mathrm e(t)$ for a real $w\ge1/2$.
+\item For vertices $a,b$ at sup distance $D$ there is a test $U_{ab}$
+transforming by $\mathrm e(\phi_b-\phi_a)$ under addition of $\nabla\phi$,
+such that at $t=0$
+\[
+ \mathbb E U_{ab}(Y,m)=u\,\mathrm e(\theta_b-\theta_a),
+             \qquad u\ge c(1+D)^{-\alpha},\quad u\in\mathbb R .
+\]
+Only observations and mask in a ball of radius $C(1+D)$ about $a$
+are needed.
+\end{enumerate}
+Expectations are over the mask and noise, for arbitrary fixed vertex phases.
+\end{theorem}
+
+A real flow spread over many edges would average out noise, but its pairing
+with angles is ambiguous. We use an integer path and the observable curls
+of the angles to realize the spread flow. The ambiguity of the lift is a
+field of integer charges on faces. At each scale we estimate the total
+of each isolated group of charges. Neutral differences can be transported
+locally. These transports are used only in the proof. We will control
+their accumulated contribution to the two tests separately.
+\section{Local correction of integer curls}\label{sec:correction}
+
+A lift of the observed curl to real values can differ from the curl of the real noise by an integer on each face. We will change the observable lift near a group of these integers only when the data give enough evidence for its net charge. An error in the location of a correction is permissible. In the analysis we can transport the discrepancy over a short distance, provided its sum is zero.
+
+All angles in this construction are in turns. Work conditionally on a fixed mask. The input variables are independent real edge errors with a joint law invariant under reversal of sign. On the square torus of side \(n\), use the sup distance between face centers, with edge positions given by their midpoints. Write \(dE\) for the counterclockwise signed sum of an edge field around a face. The original data are the face curls modulo one. In particular both a vertex gradient and a constant twist disappear from the data.
+
+At scale \(r\ge4\) we have real edge errors \(E\), integer face charges \(k\), and a real observable lift
+\[
+                              v=dE-k .
+\]
+All three fields are odd under simultaneous sign reversal. Each entry depends only on input errors and mask within distance \(r\) of its position. The lift \(v\) can also be computed from the original data and mask in that radius. These requirements hold initially with \(E\) the original real errors, \(v\) the principal lift and \(k=dE-v\). Half-turn ties in this initial lift have probability zero for independent errors with densities. All almost sure statements can be restricted to a sign-invariant set of full measure.
+
+A face is marked if \(k\ne0\). Write \(M_x\) for the event of a mark in the closed ball \(B_r(x)\) and \(\mathcal D_x\) for the data on \(B_{3r}(x)\). Set
+\[
+ a_{\mathcal F}(U)=\mathbb E\sqrt{\mathbb P(U\mid\mathcal F)},
+ \qquad A_x=a_{\mathcal D_x}(M_x).
+\]
+The quantity \(a_{\mathcal F}\) is subadditive on unions and decreases when the information \(\mathcal F\) increases, by conditional Jensen. Both \(M_x\) and \(\mathcal D_x\) use inputs only in \(B_{4r}(x)\). In particular \(A_x\) is a function of the mask there. We use superscript \(+\) for the corresponding objects at scale \(R=2048r\).
+
+Fix an ordered maximal set \(G\) of faces with pairwise distances strictly greater than \(r\). Its \(r\)-balls cover the faces. Define \(G_z(b)=G\cap B_{br}(z)\) and \(U_z(b)=\sum_{x\in G_z(b)} A_x\). These index sets have at most \(C(1+b)^2\) elements. For each \(z\in G\) take three cutoffs \(h_{z,i}\), equal to one within radius \(a_i r\), zero from radius \(b_i r\) onwards and linear in distance in between, where
+\[
+                (a_i,b_i)=(24,32),\ (72,80),\ (120,128)
+                \quad (i=1,2,3).
+\]
+Define the noise in each test and its tail probability by
+\[
+       Z_{z,i}=\langle h_{z,i},dE\rangle,\qquad
+       q_{z,i}=\mathbb P\{|Z_{z,i}|\ge1/2\}.
+\]
+Here and below the pairing sums over faces. Summation by parts shows that \(Z_{z,i}\) uses only inputs in the annulus between radii \(a_i r-r-2\) and \(b_i r+r+2\). The same restriction applies to the mask dependence of \(q_{z,i}\).
+
+For all posterior probabilities below, choose versions from the product
+error law separately for each local mask pattern, including patterns
+of zero probability under the global mask law. This makes the estimates
+pointwise functions of the indicated mask bits.
+
+\begin{lemma}[One step of local correction]\label{lem:correction}
+Suppose \(n\ge4R\) and \(0<\eta<1/2\). There are an observable integer field \(c\) supported on the net and a hidden integer edge field \(J\) such that
+\[
+        v^+=v+c,\qquad E^+=E-J,\qquad k^+=k-c-dJ
+\]
+satisfy all the input requirements at scale \(R\). In particular \(J\) is odd and each entry uses only inputs and mask within \(R\) of the edge. For every face \(y\),
+\begin{align}
+ A^+_y &\le \sum_{z\in G_y(2648)}\left[
+    \sum_{\substack{x,x'\in G_z(301)\\
+             \operatorname{dist}(x,x')>10r}} A_x A_{x'}
+     +\frac{\sqrt{\eta}}{1-\eta}U_z(301) \right. \notag\\
+ &\hspace{36mm}\left.
+     +\frac{2(\sqrt{q_{z,1}}+\sqrt{q_{z,2}})}{\sqrt{\eta}} U_z(5)
+     +\sqrt{q_{z,3}} U_z(97)\right].\label{eq:stepbound}
+\end{align}
+Each product in this bound uses disjoint mask regions for its two factors. The probability of a vote at \(z\) is at most \(U_z(301)/(1-\eta)\). A nonzero \(J_e\) requires an old mark or a vote within \(256r\) of \(e\).
+\end{lemma}
+
+\begin{proof}
+Fix \(z\in G\) and use the data \(\mathcal F_z\) on \(B_{304r}(z)\). Write \(p_U=\mathbb P(U\mid\mathcal F_z)\). These probabilities can be taken to be measurable functions of the data and local mask, since the joint law of the data and events below uses only local inputs. For events invariant under reversal, average a version at the data and their negatives to obtain an even version.
+
+\paragraph{Grouping the marks}
+Let \(D_z\) be the event that two marks in the patch \(B_{300r}(z)\) have distance greater than \(12r\). Cover these marks by net balls centered at \(x,x'\in G_z(301)\). The centers are more than \(10r\) apart. With only \(\mathcal D_x,\mathcal D_{x'}\) observed, the conditional probability of \(M_x\cap M_{x'}\) factors by disjointness. Both data sets are included in \(\mathcal F_z\). Thus \(a_{\mathcal F_z}(D_z)\) is bounded by the separated-pair sum in \eqref{eq:stepbound}.
+
+Off \(D_z\), if there is any mark in the patch the marks have diameter at most \(12r\). In this case let \(s\) be the minimum distance to \(z\) of such a mark, and \(m\) the sum of the signed charges in the patch. Define the following events, both excluding \(D_z\).
+\begin{itemize}
+\item On \(P\) the group is nonempty, \(s\le4r\) and \(m\ne0\).
+\item On \(N\) the patch is empty, or the group has \(m=0\) or \(s>96r\).
+\end{itemize}
+A vote is required on \(P\) and forbidden on \(N\). In the intermediate band either decision is allowed.
+
+\paragraph{The decision and its error}
+Suppress \(z\) in the test subscripts. The three statistics
+\[
+               X_i=-\langle h_{z,i},v\rangle
+                   =\langle h_{z,i},k\rangle-Z_i
+\]
+are observable in \(\mathcal F_z\). Vote if \(p_N<\eta\), proposing \(X_3\) rounded to the nearest integer with half ties towards zero. Let \(V_z\) be the event of voting. Since \(N^c\) requires some mark in the patch, we have
+\[
+          (1-\eta)\mathbb P(V_z)\le\mathbb P(N^c)\le U_z(301),
+          \qquad a_{\mathcal F_z}(V_z\cap N)
+                   \le \sqrt{\eta}\,\mathbb P(V_z).
+\]
+For missed votes we split \(N\) into \(N_1\), where the patch is empty or \(s>48r\), and the remainder \(N_2\). The first test charge is zero on \(N_1\). On \(N_2\) all the marks lie within \(60r\) and have zero total, so the second test charge is zero. Both test charges are nonzero integers on \(P\).
+
+For \(i=1,2\) this gives
+\begin{equation}\label{eq:corraffinity}
+              \mathbb E\sqrt{p_P p_{N_i}}\le 2\sqrt{q_i}\,U_z(5).
+\end{equation}
+Indeed, put \(B_i=\{|Z_i|\ge1/2\}\). On the observable event \(|X_i|<1/2\), \(P\) requires \(B_i\). On its complement \(N_i\) requires \(B_i\). In either case \(P\) requires some \(M_x\) with \(x\in G_z(5)\). Splitting the expectation along that observable event and dropping the other restrictions gives the upper bound
+\[
+       \sum_{x\in G_z(5)}
+       \left(\mathbb E\sqrt{p_{M_x\cap B_i}}
+              +\mathbb E\sqrt{p_{M_x}p_{B_i}}\right).
+\]
+Condition down to \(\mathcal D_x\), using concavity of the square root and of the geometric mean, respectively. The pair \(M_x,\mathcal D_x\) is independent of \(B_i\) by the annular support. Each expectation is therefore at most \(\sqrt{q_i}\,A_x\). It follows from \eqref{eq:corraffinity} that
+\[
+       a_{\mathcal F_z}(P\setminus V_z)
+        \le \eta^{-1/2}\mathbb E\sqrt{p_P p_N}
+        \le 2\eta^{-1/2}(\sqrt{q_1}+\sqrt{q_2})U_z(5).
+\]
+
+Outside \(D_z\cup N\), even in the intermediate band, the entire group lies within \(108r\). An incorrect rounded proposal requires \(B_3\) and a mark covered by some \(x\in G_z(97)\). The first of the two Jensen estimates just used bounds the cost of this error by \(\sqrt{q_3}U_z(97)\). Let \(F_z\) be the union of \(D_z\), a missed vote on \(P\), a vote on \(N\), and an incorrect rounded proposal outside \(D_z\cup N\). We have bounded \(a_{\mathcal F_z}(F_z)\) by the bracket in \eqref{eq:stepbound}. This argument needs neither a bound on the number of possible net charges nor independence between the three tests.
+
+\paragraph{Election and transport}
+Discard zero proposals. Retain a vote only when its center is first in the fixed order among all remaining voters within \(224r\) of it, using the original list simultaneously at all centers. Let \(c\) be the signed field of retained proposals. This finishes the observable update. For the hidden fields put \(\widetilde k=k-c\). Join two faces in the support of \(\widetilde k\) if their distance is at most \(128r\). Remove each connected component of diameter at most \(128r\) with zero net charge. Let \(k^+\) be the field left over. In each removed component transport the signed charges to its first face in a fixed ordering, using fixed shortest coordinate paths on the dual lattice. The corresponding integer primal field \(J\) has the signs chosen so \(dJ=\widetilde k-k^+\). Each path stays within \(128r\) of its anchor. A nonzero entry of \(J\) is therefore near an old mark or a vote as claimed.
+
+To decide removal at a face it suffices to inspect \(\widetilde k\) within \(256r\). A connected component leaving the \(128r\)-ball about that face has a first exit within the larger ball. If it stays inside, its diameter and total are available there. An edge of \(J\) uses possible anchors within \(128r+1\), their component tests within a further \(256r\), the elections within \(224r\), and data and inputs within \(305r\) of the voters. This is less than \(R\) in total, including the mask inputs for the local probabilities. The ordering and routes are sign independent, so \(c,J\) are odd. The displayed updates now give \(dE^+-k^+=v^+\).
+
+\paragraph{Why no charge remains locally in the absence of errors}
+Fix a face \(w\) and assume no \(F_z\) occurs within \(600r\) of it. Suppose \(\widetilde k(w)\ne0\). There is an old mark \(u\) within \(96r\) of \(w\), since every nonzero vote has such a mark nearby. All old marks in \(B_{480r}(u)\) lie within \(12r\) of \(u\). Otherwise a net site within \(r\) of a midpoint between \(u\) and the offending mark sees \(D_z\), since both distances to this site are at most \(241r\). This midpoint argument also shows that the group \(C\) of these marks has diameter at most \(12r\).
+
+Every nonzero vote within \(332r\) of \(u\) is within \(96r\) of a mark of \(C\), hence within \(108r\) of \(u\). Its patch contains exactly \(C\) as its marks. All these votes thus propose the total of \(C\), and each sees the others in the election. No further voter can compete, since \(108+224=332\). If the total is nonzero, a center within \(r\) of \(u\) must vote, so precisely one proposal survives. If the total is zero, no such vote occurs. The residual support there lies in the union of \(C\) and the possible winning center, of diameter at most \(108r\). It sums to zero and has no neighbor outside this union within the joining distance. It is removed, so \(k^+(w)=0\).
+
+Consequently \(M_y^+\) implies \(F_z\) for some \(z\in G_y(2648)\). Its data \(\mathcal F_z\) are included in the new local data on \(B_{3R}(y)\). Applying subadditivity and conditional Jensen proves \eqref{eq:stepbound}. The indicated disjointness of mask regions follows from the same distances used for the independence estimates.
+\end{proof}
+\section{Iteration in a random environment}\label{sec:iteration}
+Write $\mathbb P_m,\mathbb E_m$ for probability and expectation over
+the errors given the mask. All estimates in Lemma~\ref{lem:correction}
+are conditional in this sense. We first describe how to average estimates
+involving distant masks without assuming any mixing of the mask.
+
+\subsection{A bound for local functions of the mask}
+For a nonnegative function $f$ of a finite set of mask bits write
+$\mathcal C(f)$ for the infimum of $\sum_S a_S p^{|S|}$ over all
+pointwise upper bounds
+\[
+                f(m)\le \sum_S a_S\prod_{e\in S}m_e,\qquad a_S\ge0 .
+\]
+The empty monomial is allowed. One may restrict the monomials to the
+bits of $f$ by setting the other bits to zero. This functional dominates
+the mask expectation by \eqref{eq:mask}, is monotone, positively homogeneous
+and subadditive, and is submultiplicative on functions of disjoint sets
+of bits by multiplying their bounds. Also
+$\mathcal C(\sqrt f)\le\sqrt{\mathcal C(f)}$, by applying
+$\sqrt f\le(f+t^2)/(2t)$ and optimizing over $t>0$.
+
+We use one consequence repeatedly. Suppose $0\le b_i\le1$ for $1\le i\le M$
+are local functions with $\mathcal C(b_i)\le a$, and their sets of bits
+can be split into at most $K$ classes, disjoint within each class.
+Then, for $0<z\le1$ and $a\le z/[2K(e-1)]$,
+\begin{equation}\label{eq:masktail}
+ \mathbb P\left\{\sum_i b_i>zM\right\}
+       \le \min\{a/z,\ K\exp(-zM/(2K))\}.
+\end{equation}
+The first estimate is Markov's inequality. For the second, some class
+has sum exceeding $zM/K$. Bound the exponential of each summand by
+$1+(e-1)b_i$ and use submultiplicativity within the class.
+The same proof works when $M$ is an upper bound on the number of
+summands by padding with zeros.
+
+\subsection{Cost of a correction}
+Set $B=2048$, $r_j=4B^j$ for $j\ge0$. Use Lemma~\ref{lem:correction}
+at input scale $r_j$ whenever $4r_{j+1}\le n$. Denote the input fields
+by $E_j,k_j,v_j$ and the resulting transport by $J_j$. Thus
+\[
+                      E_j=\xi-\sum_{i<j}J_i.
+\]
+There are absolute constants $C,P$ such that deterministically
+\begin{equation}\label{eq:massbound}
+   \sum_{e\in Q}|J_j(e)|\le C r_j^P
+\end{equation}
+for every square $Q$ of side at most $r_j$ (edges are located at
+midpoints). Indeed let $M_j$ be one plus the largest sum of
+$|v_j|+|k_j|$ in a radius-$r_j$ ball. Initially $M_0$ is bounded.
+Each proposal has magnitude at most $1+\sum_{B_{128r_j}}|v_j|$
+by the third test. A radius-$Br_j$ ball meets a bounded number of
+voters, and is covered by a bounded number of radius-$r_j$ balls,
+where these constants may depend on $B$. As $k_{j+1}$ only keeps
+some entries of $k_j-c$, this proves $M_{j+1}\le C_B M_j$.
+Transport paths crossing $Q$ start within $O(r_j)$ of it, each have
+length at most $256r_j$, and carry the corresponding mass of $k_j-c$.
+This proves \eqref{eq:massbound}, with $P$ fixed independently of
+all error thresholds.
+
+Let $A_j^*=\max_x\mathcal C(A_x)$ at scale $r_j$. For each such $Q$
+write $b_{j,Q}(m)=\mathbb P_m\{J_j|_Q\ne0\}$. Then
+\begin{equation}\label{eq:rare}
+             \mathcal C(b_{j,Q})\le C_B A_j^* .
+\end{equation}
+Indeed a mark or a vote is needed within $256r_j$ of $Q$. Cover the
+possible marks by net balls, use $\mathbb P_m(M_x)\le A_x$ and
+the vote probability in Lemma~\ref{lem:correction}. Both the conditional
+law and the realization of $J_j|_Q$ are local within $Br_j$ of $Q$.
+At each scale partition the edge midpoints into boxes by cutting each
+coordinate into intervals of length $r_j$ with a possibly shorter last
+interval, using half-open boxes. The boxes have a coloring with a bounded
+number $K_B$ of colors such that the enlarged boxes of one color are
+disjoint. This follows by a greedy coloring since each enlarged box
+meets at most $C_B$ others. In particular the conditional random variables
+of one color are independent. Each is centered when it is a linear
+functional of $J_j$, by oddness.
+
+\begin{lemma}\label{lem:iteration}
+For any fixed $H>2P+20$ and any sufficiently small $\epsilon>0$,
+one can choose the voting threshold, then $p_0,\sigma_0>0$, so that
+at every available scale
+\[
+                         A_j^*\le\epsilon r_j^{-H}.
+\]
+Moreover for a deterministic real edge field $g$ supported in a ball
+of radius $C_0 R$ with $\|g\|_\infty\le C_0/R$, $R\ge1$,
+\begin{equation}\label{eq:noiseaverage}
+ \mathcal C\left(\mathbb E_m|\langle g,E_j\rangle|^2\right)^{1/2}
+               \le C_{B,C_0}(\sigma+\sqrt p+\sqrt\epsilon)
+        \quad\text{if } r_i\le R\text{ for all } i<j .
+\end{equation}
+\end{lemma}
+\begin{proof}
+At the initial scale any mark requires $|\xi_e|\ge1/8$ at an adjacent
+edge. Thus $A_0^*\le C(\sigma+\sqrt p)$ by the square root inequality.
+Assuming the claimed decay up to scales $i<j$, conditional independence
+within colors and \eqref{eq:massbound} imply
+\begin{equation}\label{eq:transportvariance}
+     \mathbb E_m|\langle g,J_i\rangle|^2
+       \le C_{B,C_0} R^{-2}r_i^{2P}
+                    \sum_{Q\ \mathrm{meeting\ supp}(g)} b_{i,Q}(m).
+\end{equation}
+There are at most $C_{C_0}(R/r_i)^2$ boxes. The square root of the cost
+on the right is at most $C_{B,C_0}\sqrt\epsilon\, r_i^{P-1-H/2}$.
+For $\xi$ it is at most $C_{C_0}(\sigma+\sqrt p)$ by conditional
+independence and the local variance bound $\sigma^2+m_e$.
+The square root of the cost of a conditional second moment is subadditive,
+by $|X+Y|^2\le(1+t)|X|^2+(1+1/t)|Y|^2$ and optimization. Summing proves
+\eqref{eq:noiseaverage}.
+
+Each test in \eqref{eq:stepbound} uses $g=d^*h_{z,i}$ of this form with
+$R=r_j$, where $d^*$ denotes the transpose curl. Hence the cost of every
+$q_{z,i}$ is at most $q_*=C_B(\sigma^2+p+\epsilon)$. The disjoint sets of
+mask bits in the individual products in \eqref{eq:stepbound} give
+\[
+        A_{j+1}^*\le C_B A_j^*
+        \left(A_j^*+\sqrt\eta+\sqrt{q_*/\eta}\right).
+\]
+First choose $\eta$ so $C_B\sqrt\eta\le B^{-H}/3$, then take $\epsilon$
+sufficiently small and $p,\sigma$ still smaller so that the parenthesis
+times $C_B$ is at most $B^{-H}$ and the initial estimate starts the
+induction. The bound on $q_*$ uses only earlier transports and so involves
+no circular choice.
+\end{proof}
+\section{Winding and two-point estimates}\label{sec:flows}
+
+\subsection{Converting an integer path into a spread flow}
+Let $j$ be an integer edge field and $g$ a real one with
+$j-g=d^*f$ for a real face function $f$. Use the observable
+\[
+                T_{j,f}=\mathrm e(\langle j,Y\rangle-\langle f,v_l\rangle)
+\]
+at the last scale $r_l$ we choose to use. The first pairing is
+well-defined modulo one. The transformation laws of the test depend
+only on $j$ since the lift uses only curls. With no signal, its value is
+\begin{equation}\label{eq:testidentity}
+ T_{j,f}=\mathrm e(\langle g,E_l\rangle+\langle f,k_l\rangle).
+\end{equation}
+Indeed $\xi-E_l$ is integer valued. Consequently the charge term can
+be omitted in expectation at cost at most twice the probability of a
+mark in the support of $f$.
+
+For winding let $j$ be one positively oriented horizontal circuit and
+$g=h$. Their difference is the transpose curl of a function of the
+vertical coordinate alone, by summing the row differences of total
+zero. Choose $r_l$ largest with $4r_l\le n$. A bounded number of
+$r_l$-balls cover the torus since $n<4Br_l$. Thus the probability
+of a remaining mark is at most $C_B\epsilon r_l^{-H}$ by
+Lemma~\ref{lem:iteration}. By \eqref{eq:noiseaverage} with $R=n$,
+the mean square of $\langle h,E_l\rangle$ is arbitrarily small.
+The expectation at zero signal is real by sign symmetry and is at least
+$1/2$ by $\cos(2\pi x)\ge1-2\pi^2x^2$. This proves the winding assertion.
+
+For the open test take distinct vertices $a,b$, $D=\operatorname{dist}_\infty(a,b)$.
+We use an integer path $j$ from $a$ to $b$ and a unit flow $g$ with
+\begin{equation}\label{eq:flowdecay}
+  |g_e|\le \frac C{1+\operatorname{dist}_\infty(e,\{a,b\})},
+ \qquad \operatorname{supp}(j,g,f)\subset B_{C D}(a).
+\end{equation}
+Here are explicit choices. Lift the endpoints to $(0,0),(D,y)$ with
+$|y|\le D$ after symmetries. For $D\ge8$ choose a uniform integer
+$z$ in $[y/2-D/8,y/2+D/8]$, and use the broken segment via
+$(\lfloor D/2\rfloor,z)$. Round heights at integer abscissas to nearest
+integers, taking a horizontal edge and then the required vertical steps
+in each column. The slopes and the number of vertical steps per column
+are bounded. At horizontal distance $k$ from the nearer end in abscissa,
+an edge on the corresponding half has probability at most $C/(1+k)$,
+since its height up to bounded rounding has coefficient comparable to
+$k/D$ on $z$ for $k\ge2$. Its distance to that endpoint is at most
+$C(1+k)$. The same bounds hold next to the joining column. Take $g$
+to be the average path and $j$ any one of the paths. Each path
+difference in the lifted rectangle is a sum of oriented face boundaries,
+by filling the strips between the two paths column by column. Averaging
+and projecting back gives $f$ with the asserted support. For $D<8$
+use any shortest path for both flows, with $f=0$.
+
+For $D\ge16$ take $r_l$ largest with $4r_l\le D$.
+Then $D<4Br_l$ and the unconditional probability of a mark on
+$\operatorname{supp} f$ is at most $C_{B,H}\epsilon D^{-H}$.
+The case $1\le D<16$ uses the bare path, with real expectation
+at zero signal at least $1/2$ for small enough $p,\sigma$ by the
+second moment estimate for finitely many edges. For $D=0$ use one.
+It remains to control the phase of the spread flow. Bounding its
+variance by $O(\log D)$ alone would not suffice.
+
+\subsection{Product estimate across shells}
+We record the elementary estimate used to keep the correlation
+positive across a growing number of scales.
+\begin{lemma}\label{lem:shells}
+Suppose $Y_j',H_j'$ are real functions of independent inputs for
+$0\le j\le m_0$, and simultaneous negation preserves their joint law.
+For some fixed integer $K\ge2$, the inputs of $Y_j'$ are disjoint
+from all inputs of $(Y_i',H_i')$ for $i\le j-K$.
+If
+\[
+        \mathbb E|\mathrm e(Y_j')-1|^2\le\delta^2,\qquad
+        \mathbb P(H_j'\ne0)\le\delta^2\,2^{-8j},
+\]
+then for any $3/4<t_0<1$, with $\delta$ sufficiently small depending
+only on $K,t_0$,
+\[
+    Z_m=\mathbb E\prod_{j=0}^m\mathrm e(Y_j'+H_j')
+           \ \ge\ t_0 Z_{m-1}\quad(0\le m\le m_0),\qquad Z_{-1}=1 .
+\]
+\end{lemma}
+\begin{proof}
+All $Z_m$ are real. Write each factor as $1+F_j+G_j$ with
+$F_j=\mathrm e(Y_j')-1$ and $G_j=\mathrm e(Y_j')(\mathrm e(H_j')-1)$.
+Expand $Z_m-Z_{m-1}$ from the highest index down, using only
+$F_m,G_m$ at $m$. Stop a term on encountering a $G$, on taking
+$K$ consecutive ones, or on exhausting the indices. Leave the earlier
+product intact.
+
+In a term of length $s$ stopped without a $G$, there are at least
+$\max(1,\lfloor s/(K+1)\rfloor)$ factors $F$. One residue class
+modulo $K$ contains at least a $1/K$ fraction of them, mutually
+independent. Bound the others by two. The earlier product is
+independent of the selected word by the gap, or is empty. Its
+expectation is $Z_{m-s}$. The induction hypothesis therefore bounds
+the term divided by $Z_{m-1}$ in modulus by
+\[
+         (2/t_0)^s\delta^{\max(1,\lfloor s/(K+1)\rfloor)/K}.
+\]
+For a term ending in $G_i$ with $s=m-i+1$, bound the earlier product
+by one. Cauchy--Schwarz using the rare event at $i$ and the same
+residue class argument on the $s-1$ higher factors gives the bound
+\[
+      (2/t_0)^s\delta^{1+\lfloor(s-1)/(K+1)\rfloor/K}
+                   (2^{-4}/t_0)^i
+\]
+after division, since $Z_{m-1}\ge t_0^m$. There are at most $3^s$
+words of length $s$. Both sums over $s\ge1$ tend to zero with
+$\delta$, by geometric summation in blocks of $K+1$. Making the
+total less than $1-t_0$ proves the induction.
+\end{proof}
+
+\subsection{Simultaneous control of shells}
+Use shells $S_j$ of edge midpoints with
+\[
+  2^j\le 1+\operatorname{dist}_\infty(e,\{a,b\})<2^{j+1}
+       \qquad (0\le j\le m_0).
+\]
+Take $m_0=\lceil\log_2(C'D)\rceil$ with a sufficiently large absolute
+$C'$ to cover the flow. Set $g_j=g\,1_{S_j}$. In
+$\langle g,E_l\rangle$ put
+\[
+     Y'_j=\langle g_j,\xi\rangle
+        -\sum_{i<l:\,Br_i\le 2^j/16}\langle g_j,J_i\rangle .
+\]
+For each $i<l$ assign its remaining contribution
+$-\sum_{j:\,2^j<16Br_i}\langle g_j,J_i\rangle$ to $H'_{\log_2 r_i}$,
+setting unused $H'_j$ to zero. The assigned indices are distinct.
+The inputs of $Y'_j$ lie in the corresponding annulus enlarged by
+$2^j/16$, while $H'_j$ uses only the two balls of radius $34B\,2^j$
+about the endpoints. The separation assumption of Lemma~\ref{lem:shells}
+holds for a fixed $K$ independent of $D$, using distance to the
+\emph{set} of endpoints. Conditional sign symmetry holds as well.
+
+We show that with mask probability at least $3/4$ the two smallness
+conditions in Lemma~\ref{lem:shells} hold at every shell. For $H'_j$
+only a bounded number (depending on $B$) of boxes of side $r_i=2^j$
+meet its region. By \eqref{eq:rare} and the iteration lemma,
+\[
+        \mathbb E\mathbb P_m(H'_j\ne0)
+            \le C_B\epsilon\, 2^{-Hj}.
+\]
+Markov's inequality summed over $j$ gives an exceptional probability
+less than $1/12$ for small $\epsilon$.
+
+For the short contributions, let $R=2^j$. At most $C R^2$ edges
+meet the flow on this shell and $|g_j|\le C/R$.
+The conditional variance of the bare term is bounded by
+$C\sigma^2+C R^{-2}\sum_{e\in\operatorname{supp} g_j}m_e$.
+For any fixed $\tau>0$ we can require that this be at most $\tau^2$
+simultaneously except on a mask event of probability $1/12$.
+Indeed apply \eqref{eq:masktail} to the individual bits padded by zeros
+to $\lceil C R^2\rceil$ entries at a fixed
+threshold proportional to $\tau^2$. The sum over $j$ of the bounds
+tends to zero as $p\downarrow0$, dominated by a summable
+$\exp(-c_\tau 4^j)$.
+
+For each transport included in $Y'_j$ there are at most
+$M=\lceil C (R/r_i)^2\rceil$ boxes meeting the shell in the two balls.
+Use \eqref{eq:transportvariance} on this union, with the same proof,
+and require the sum of the $b_{i,Q}$ to be at most $M z_i$, where
+\[
+                    z_i=\tau^2 r_i^{-2P-2}.
+\]
+Then the conditional standard deviation of that transport term is
+at most $C_B\tau r_i^{-2}$. By \eqref{eq:masktail}, except on a mask
+event of probability at most
+\[
+   \min\{ C_B\epsilon r_i^{-H}/z_i,\
+                 K_B\exp(-c_B z_i (2^j/r_i)^2)\},
+\]
+the requirement is met for this pair $(i,j)$. The sum over all
+such pairs tends to zero with $\epsilon$. For clarity, split the sum
+for each $i$ at $2^j=r_i^{P+3}/\tau$. Below the split there are
+$O_\tau(1+i)$ indices and the first bound is summable over $i$.
+Above the split the second bound is summable over both indices since
+its initial exponent is at least $c_B r_i^2$ in magnitude and grows
+geometrically. For each pair the first bound tends to zero. Thus
+the combined exceptional probability is at most $1/12$ for sufficiently
+small $\epsilon$. The condition on $a$ in \eqref{eq:masktail} holds
+uniformly because $H>2P+20$.
+Taking $\tau$ small enough first, conditional Minkowski and
+$|\mathrm e(x)-1|\le2\pi|x|$ prove the assertion for $Y'_j$.
+
+Finally take $t_0$ close enough to one that
+$\alpha'=-\log_2 t_0<\min(1,\alpha)$. Use the open test $T_{j,f}$
+on the masks satisfying the preceding local conditions, and set it
+to zero otherwise. These conditions use only the local mask in a
+ball of radius $C(1+D)$ since every correction is local and all
+probabilities in the test are evaluated conditionally on that mask.
+By Lemma~\ref{lem:shells} the expectation at zero signal is at least
+\[
+           \tfrac34 t_0^{m_0+1}-C_{B,H}\epsilon D^{-H}
+                       \ge c (1+D)^{-\alpha'}
+\]
+after a further decrease of $\epsilon$ and of the permitted input
+noise and erasure rate. Here the subtracted term is the full
+unconditional error from \eqref{eq:testidentity}. This proves
+Theorem~\ref{thm:sync}.
+\section{From phase observations to integer currents}\label{sec:measurement}
+
+Orient the edges of the \(n\)-square torus east and north. Write \(h_e=1/n\) on the eastward edges and \(h_e=0\) on the others. Let \(\mathcal M\) be a mask specifying the retained edges. Conditional on \(\mathcal M\), put independent \(\operatorname{Bin}(M,1/2)\) counts \(X_e\) on retained edges and zero on the others. Define
+\[
+ D=\operatorname{div}X,\qquad H=\sum_e h_eX_e,
+ \qquad p_d=\mathbb P(D=d\mid\mathcal M),
+\]
+where divergence is outgoing minus incoming. Put \(s_{ab}=\delta_a-\delta_b\).
+The two quantities below measure, respectively, the overlap of count laws after moving one unit between two sites, and the fluctuations in horizontal transport left after all site divergences are fixed.
+
+\begin{proposition}\label{prop:measurement}
+Use the torus sup distance.
+For any \(\epsilon>0\), one can choose a positive integer \(M\), \(p>0\) and \(c>0\) such that, for all sufficiently large \(n\), whenever the probability of deleting any specified \(k\) distinct edges is at most \(p^k\),
+\begin{align}
+ \mathbb E\sum_d\sqrt{p_d p_{d+s_{ab}}}
+    &\ge c(1+\operatorname{dist}(a,b))^{-\epsilon}
+       \quad\text{for all }a,b,\label{eq:measaff}\\
+ \mathbb E\operatorname{Var}(H\mid D,\mathcal M)&\ge c.
+ \label{eq:measvar}
+\end{align}
+\end{proposition}
+
+\begin{proof}
+Use independent uniform vertex phases \(\theta\) in \(\mathbb R/\mathbb Z\) and write \(\mathrm e(u)=\exp(2\pi i u)\). At twist \(t\), each retained edge \(e=(u,v)\) has signal \(g_e=\theta_v-\theta_u+t h_e\). Observe \(M\) independent phases \(y_{e,j}\) there with density \(1+\cos(2\pi(y_{e,j}-g_e))\) relative to uniform measure. All these observations are conditionally independent given phases and mask. Report the argument in turns of the average of the \(\mathrm e(y_{e,j})\). Report an independent uniform phase on each deleted edge.
+
+The average is almost surely nonzero, by conditioning on all but one observation. Rotation equivariance and reflection give a symmetric error law independent of the signals. It has a density since under product uniform measure the reported angle is uniform and our input law is absolutely continuous. The variance of its principal lift tends to zero as \(M\to\infty\), by bounded convergence and the law of large numbers, since the population mean after rotation back is \(1/2\). Thus these reports meet the assumptions of Theorem~\ref{thm:sync} for \(M\) large enough. All estimators of the reports may be viewed as functions of the original \(y\)'s, integrating out any independent randomization and the extra uniform phases on deleted edges.
+
+Fix the mask for the next calculation. Use binary arrays \(l=(l_{e,j})\) on the retained coordinates, each of probability \(w_l=2^{-M|\mathcal M|}\), with \(|\mathcal M|\) the number of retained edges. Use their edge sums for \(X\), writing \(D(l),H(l)\) for the corresponding statistics. Put
+\[
+         f_d(y,t)=\sum_{D(l)=d}\sqrt{w_l}\,
+                        \mathrm e(\langle l,y\rangle-tH(l)).
+\]
+The joint conditional density of \(y\) is
+\[
+ \prod_{e,j}\frac{|1+\mathrm e(y_{e,j}-g_e)|^2}{2}
+      =\left|\sum_d \mathrm e(\langle d,\theta\rangle)f_d(y,t)\right|^2.
+\]
+All integrals in \(y\) below use product uniform measure. Character orthogonality gives \(\int|f_d|^2=p_d\). Multiplying the density by \(\mathrm e(-(\theta_b-\theta_a))\) for the two sites \(a,b\) and integrating in \(\theta\) leaves \(\sum_d f_d\overline{f_{d+s_{ab}}}\). Hence the absolute correlation of any test of modulus at most one with the open phase is at most \(\sum_d\sqrt{p_dp_{d+s_{ab}}}\), by Cauchy--Schwarz. Averaging over masks and using the open test proves \eqref{eq:measaff}. For \(a=b\) the affinity equals one.
+
+Without the extra character the density after averaging in \(\theta\) is \(P_t=\sum_d|f_d(\cdot,t)|^2\). Multiplication of \(f_d\) by \(\mathrm e(t\mu_d)\), with \(\mu_d=\mathbb E(H\mid D=d,\mathcal M)\) for \(p_d>0\), preserves the density. Write \(\widetilde f_d\) for the resulting function, taken to be zero for empty sectors. Differentiation and orthogonality give
+\[
+ \sum_d\int|\partial_t\widetilde f_d|^2
+   =4\pi^2\mathbb E(\operatorname{Var}(H\mid D,\mathcal M)\mid\mathcal M).
+\]
+Since \(\sum_d\int|\widetilde f_d|^2=1\), Cauchy--Schwarz bounds \(\int|\partial_tP_t|\) by twice the square root of this display. The expectation of the winding test of Theorem~\ref{thm:sync} changes sign between \(t=0\) and \(t=1/2\), with initial modulus at least \(1/2\) after averaging over masks. Integration of the derivative bound and Cauchy--Schwarz in the mask law therefore give
+\[
+             1\le 2\pi\sqrt{\mathbb E\operatorname{Var}(H\mid D,\mathcal M)} .
+\]
+This proves \eqref{eq:measvar}.
+\end{proof}
+\section{Local estimates for the planar gas}\label{sec:gas}
+We first take a bounded pair potential $v$. All constants below concerning the
+interaction depend at most on an upper bound $R_v$ on its range and a fixed
+nonzero bounded radial minorant $v_*$, positive on a set of positive area.
+In particular they are uniform for $v=\min\{v_\infty,m'\}$, $m'\ge1$,
+with $v_*=\min\{v_\infty,1\}$. The final passage to the limit is given
+in Lemma~\ref{lem:gaslimit}. Set
+\[
+ V=L^2,\qquad \ell=\log(1/\rho),\qquad u=\rho/\ell,\qquad
+ \rho/2\le N/V\le 2\rho.
+\]
+Low temperature in these estimates means $0<T\le u/\log\ell$. Write
+$\beta=1/T$. The density is sufficiently small and the torus sufficiently
+large at this density. With an extra one-body potential $-W$ write
+$F_j^{(-W)}=-T\log Z_j^{(-W)}$ for the canonical free energy of $j$
+particles, omitting the superscript at $W=0$ and taking $F_0^{(-W)}=0$.
+The kinetic energy is $\sum_i-\Delta_i$.
+
+We adapt the localization, diagonal tilting and auxiliary-color argument of
+OpenAI, \emph{A density-uniform condensate bound for dilute Bose gases}
+\cite[Sections~3--6]{DU}. We give the changes in detail. In particular a
+particle inserted against a uniform background at mean interaction cost
+would miss a factor of $\ell$.
+
+\subsection{Particle insertion}
+\begin{proposition}\label{prop:gasenergy}
+For every $T>0$, bounded $W\ge0$, $1\le j\le4\rho V$, and $R>0$,
+\begin{equation}\label{eq:gasinc}
+ F_j^{(-W)}-F_{j-1}^{(-W)}
+ \le Cu+R+T\log(C\rho/R).
+\end{equation}
+At low temperature the right side with $R=u$ is at most $C'u$.
+Also at low temperature $F_N\ge cuN$, $F_{N+k}\ge F_N+cuk$ for
+$k\ge0$, and the expected total kinetic energy in the unperturbed
+Gibbs state is at most $CuN$.
+\end{proposition}
+\begin{proof}
+Let $b_0>1+R_v$, $b=\rho^{-1/4}$ and let $g$ be zero on $[0,b_0]$,
+one on $[b,\infty)$ and linear in $\log r$ on $[b_0,b]$.
+For a configuration $X$ of $j-1$ points and one further point $z$, put
+\[
+ G(X,z)=g(\operatorname{dist}(z,X)),\qquad
+ A(X)=\int G(X,z)^2\,dz,\qquad \chi=G/\sqrt{A}.
+\]
+Use $G=1$ for the empty configuration. The union of the excluded
+$b$-balls has area at most $Cj b^2\le V/2$, so $A\ge V/2$.
+By partitioning into nearest-point regions, the integral over $z$
+of $|\nabla_{X,z} G|^2$ is at most $Cj/\ell$. Indeed each point
+costs at most twice the Dirichlet integral of the radial cutoff.
+This estimate holds for almost every $X$ by the Lipschitz chain rule.
+Normalizing in $L^2(dz)$ projects the $X$-derivatives orthogonally
+to $\chi$ and divides by $\sqrt A$. Thus
+\[
+ \int|\nabla_{X,z}\chi|^2\,dz\le Cu.
+\]
+Add a distinguishable particle to the old Gibbs state by each of
+the isometries
+\[
+ (J_k\psi)(X,z)=\psi(X)e^{ik\cdot z}\chi(X,z),
+ \qquad k\in(2\pi/L)\mathbb Z^2,\quad |k|^2\le R .
+\]
+The old kinetic cross terms vanish since $\int\chi\nabla_X\chi\,dz=0$.
+The new interaction vanishes, the new field contributes nonpositively
+and the kinetic cost is at most $Cu+R$.
+
+Average the resulting states over these $M_0\ge cVR$ momenta.
+For fixed $X$, Bessel's inequality and $V\chi^2\le2$ give
+$\sum_k J_k J_k^*\le 2I$. The entropy gain is at least
+$\log(M_0/2)$. Indeed the matrix of transition probabilities from
+an eigenbasis of the input density matrix to one of the output
+has column sums one and row sums at most $2/M_0$. In each row apply
+convexity of $x\log x$ with weights equal to the entries divided by
+$2/M_0$, padding by zeros, and then sum. The entropies are finite
+by the heat trace bound at fixed volume. The variational principle
+bounds the distinguishable free energy accordingly. In the symmetric
+partition function, retaining just the permutations fixing the new
+label gives $1/j$ times the distinguishable partition function, by
+positivity of the Feynman--Kac kernels. This proves \eqref{eq:gasinc}.
+
+For a square $Q$ of side $a\gg1$, $y\in Q$, we have
+\begin{equation}\label{eq:gasneum}
+ \int_Q (|\nabla f|^2+v(x-y)|f|^2)\,dx
+ \ge \frac{c}{a^2\log a}\int_Q |f|^2\,dx .
+\end{equation}
+A quadrant of a positive level set of $v_*$ translated by $y$ lies
+in the square by choosing the longer direction on each axis.
+It has fixed positive area. For the square average $\bar f$,
+$\|f-\bar f\|_p\le C\sqrt p\,a^{2/p}\|\nabla f\|_2$ for $p\ge2$:
+on the unit square, averaging the integral along segments from $x$
+to the other points bounds $|f(x)-\bar f|$ by
+$C\int_Q|\nabla f(z)|/|z-x|\,dz$.
+Young's inequality with exponent $2p/(p+2)$ for the truncated
+kernel gives the stated bound, followed by rescaling. Apply this
+at $p=\log a$ on the level set to bound $|\bar f|^2$ by
+$C\log a$ times the left side of \eqref{eq:gasneum}. The $L^2$
+Poincar\'e inequality proves the claim. Neumann bracketing and
+disjoint pairing in each square now give the many-body lower bound
+\[
+ \frac{c}{a^2\log a}\sum_Q n_Q{\bf1}_{\{n_Q\ge2\}}
+\]
+for disjoint squares of side $a$ to $2a$, with $n_Q$ the number of
+particles in $Q$. The same bound holds using any fixed positive
+fractions of kinetic and interaction energies, with changed constants.
+
+For an open region $\Omega$ with Dirichlet kinetic energy, or the
+full torus, the ideal Bose partition function at fugacity $e^{-1}$
+and the periodic heat kernel bound give, for each fixed $\alpha>0$,
+\begin{equation}\label{eq:gasentropy}
+ \alpha\operatorname{Tr}\big((\textstyle\sum_i-\Delta_i)\sigma\big)
+       -T S(\sigma)\ge -Tj-C_\alpha T|\Omega|(V^{-1}+T).
+\end{equation}
+Indeed the logarithm of the grand partition function is at most
+$\sum_{l\ge1} e^{-l}C_\alpha|\Omega|(V^{-1}+T/l)/l$.
+Tile the torus by squares of side between $2/\sqrt\rho$ and
+$4/\sqrt\rho$. At most $N/2$ particles are in singleton squares.
+Use half the kinetic energy in \eqref{eq:gasentropy} and the
+remainder in the square bound. This gives $F_N\ge cuN$.
+The ratio $F_j/j$ is nondecreasing in $j$. Indeed the entropy of
+the trace-one marginal on $i$ coordinates is concave in $i$ by
+strong subadditivity and symmetry, starting at zero, and the
+energy per particle can only decrease upon dropping the last
+coordinate. Apply this to the Gibbs state and use the variational
+principle on its marginal. This gives the claimed lower increment.
+Finally \eqref{eq:gasinc} gives $F_N\le CuN$ by summation.
+Reserving half the kinetic energy in \eqref{eq:gasentropy} now
+gives the asserted kinetic bound.
+\end{proof}
+
+\subsection{Simultaneous density and isolation bounds}
+Choose a sufficiently large fixed $K$, and partition the torus into
+$n^2$ cells of side $s=L/n$ with $K/\sqrt u\le s\le 2K/\sqrt u$.
+Write $m=\rho s^2$, so $K^2\ell\le m\le4K^2\ell$.
+For a function $\phi$ set $n_\phi=\sum_i\phi(x_i)$.
+For a union $U$ of cells, $n_U=n_{{\bf1}_U}$.
+
+\begin{lemma}\label{lem:gascounts}
+At low temperature and $j\le N$, $\mathbb E_{j,-W}n_U\le C\rho |U|$
+for $0\le W\le u$. For the unperturbed $N$-particle equilibrium law
+$\mathbb E e^{n_U}\le e^{C\rho|U|}$. If $U$ is the union of $l\ge1$
+specified cells, then for fixed $b_->0$ sufficiently small and $b_+$
+sufficiently large the probabilities that all their counts are
+below $b_-m$, or all above $b_+m$, are each at most $C e^{-cml}$.
+For each $\epsilon_0>0$ choose $\zeta>0$ sufficiently small and set
+$r=\zeta/\sqrt\rho$. The probability that at least $\epsilon_0 ml$
+particles in $U$ have another particle within $r$ is at most
+$C\exp(-c_{\epsilon_0}\zeta ml/\sqrt\ell)$.
+\end{lemma}
+
+\begin{proof}
+We spell out the energy estimates in the diagonal tilt argument.
+For an isometric coloring $p^2+q^2=1$ by nonnegative Lipschitz
+functions, with $p$ supported in an open region $\Omega$, write
+$w_i$ for the first-color count distribution in a symmetric state
+$\sigma$. Write $\sigma_{1,i},\sigma_{2,i}$ for the corresponding
+conditional marginal states. Denote the free energy functional by
+$\mathcal F$ with the same field superscript as for $F$.
+We record the coloring and tilt inequalities of \cite[Lemma 4.1]{DU}
+in the planar setting, with the same isometries on the planar
+one-particle space. For $p$ with support in $\Omega$, the
+first-color kinetic energy may use Dirichlet conditions there.
+The inequalities are
+\begin{align}
+ \mathcal F^{(-W)}(\sigma)+\mathbb E_\sigma n_{|\nabla p|^2+|\nabla q|^2}
+ &\ge \sum_i w_i\big(\mathcal F^{(-W)}(\sigma_{1,i})
+          +\mathcal F^{(-W)}(\sigma_{2,i})\big)-T S(w),\label{eq:gascolor}\\
+ \mathcal F(\sigma_G)-F_N
+ &\le \mathbb E_G\sum_i|\nabla_iG|^2
+       +T(2\mathbb E_G G-\log M_G),\label{eq:gastilt}
+\end{align}
+where $\Gamma$ is the unperturbed Gibbs state,
+$M_G=\mathbb E e^{2G}$, $\sigma_G=e^G\Gamma e^G/M_G$ and $G$
+is a real symmetric Lipschitz function. Here $\mathbb E_G$ means
+expectation in $\sigma_G$. The first inequality follows by discarding
+cross-color interactions and dephasing in the color count, with
+$S(w)\le C+\mathbb E_\sigma n_{p^2}$ by comparison to a geometric law.
+For the second, $\Gamma^{1/2}e^{2G}\Gamma^{1/2}/M_G$ has the same
+nonzero spectrum as $\sigma_G$. Its relative entropy to $\Gamma$
+is bounded by the relative entropy of the corresponding position
+laws by the preparation map sending a position to its normalized
+$\Gamma^{1/2}$ column state. Testing the eigenfunction equations
+against $e^{2G}$ gives the kinetic correction in \eqref{eq:gastilt}.
+Both arguments are dimension independent.
+
+Let $\phi_U=e^{-\operatorname{dist}(\cdot,U)/s}$. Apply
+\eqref{eq:gascolor} with $p=1$ up to distance $hs$ from $U$, then
+cosine--sine interpolation to $p=0$ at $(h+1)s$, and $\Omega$
+the $(h+2)s$ neighborhood. Inside, use the square bound with
+$a=(H\rho)^{-1/2}$ for large fixed $H$, extending Dirichlet functions
+by zero. At most $CH\rho(h+4)^2|U|$ squares meet the neighborhood.
+Use \eqref{eq:gasentropy} and the square bound with fixed fractions
+of the energy, leaving another fixed fraction available. Outside, use
+$F_{j-i}^{(-W)}\ge F_j^{(-W)}-Cui$. Integrate in $h$ with density
+$e^{-h}$ on $[0,\infty)$. The average of $p^2$ is at least $\phi_U$,
+and the average gradient error is at most $Cs^{-2} n_{\phi_U}$.
+It follows that
+\begin{equation}\label{eq:gascost}
+ \mathcal F^{(-W)}(\sigma)-F_j^{(-W)}
+ \ge (cH-C)u\,\mathbb E_\sigma n_{\phi_U}-C_H u\rho|U|.
+\end{equation}
+Here $T(1+|\Omega|(V^{-1}+T))$ and the square count error integrate
+to at most $C_H u\rho |U|$. Taking the Gibbs state gives the mean.
+Use $G=\lambda n_{\phi_U}$ in \eqref{eq:gastilt} with $0\le\lambda\le1$.
+Its gradient cost is bounded by $s^{-2}\mathbb E_G n_{\phi_U}$ and
+the entropy term by $2T\mathbb E_G n_{\phi_U}$. Increase $H$ once,
+absorb, and integrate $(\log M_G)'=2\mathbb E_G n_{\phi_U}$ to obtain
+the exponential moment, hence also the upper tail.
+
+For shortages, use \eqref{eq:gascolor} with $W=0$ and a mask $p$
+equal to one on the central half of each cell of $U$, vanishing
+outside the central two thirds, with gradient cost bounded by
+$Cs^{-2}$ on $U$. Fix a nonnegative smooth $\phi\le1$ supported
+inside these cells, one on the supports of $p,q$'s gradients and
+of $p$, with $|\nabla\phi|^2\le C\phi/s^2$. In the outside marginal
+with $N-i$ particles insert $k=\lfloor\eta\rho |U|\rfloor$ bosons
+in a common symmetric state confined to the central quarters.
+The supports of the old and new particles have mutual distance
+at least $s/8>R_v$. Normalized symmetrization is an isometry, by
+disjointness of the supports of different label assignments, and
+preserves the entropy of the outside state.
+
+Take an orbital $f$ formed from identical smooth bumps in the
+central quarters, with $\|f\|_2=1$, $\|f\|_\infty^2\le C/|U|$
+and $\|\nabla f\|_2^2\le C/s^2$. Use the normalized product of
+these orbitals multiplied by $\prod_{i<j}g(|x_i-x_j|)$ with the
+cutoff above. For the squared norms $B_i$ before normalization
+we have $B_0=1$ and
+$B_i/B_{i-1}\ge 1-Ci b^2/|U|\ge1/2$ for $i\le k$, by integration
+in the last variable. All pair potential terms vanish. The
+kinetic cost is at most
+\[
+ C\left(\frac{k}{s^2}+\frac{k^2}{|U|\ell}
+                    +\frac{k^3 b^2}{|U|^2\ell^2}\right).
+\]
+Indeed split the orbital derivative from the derivatives of the
+pair factors using $|a+b|^2\le2|a|^2+2|b|^2$. For the latter expand
+the square and discard all undifferentiated cutoffs meeting the
+two or three indicated points. The remaining integrals outside
+those points give $B_{k-2}$ or $B_{k-3}$. Use
+$\int|\nabla g|^2\le C/\ell$ for equal neighbors and
+$(\int|\nabla g|)^2\le Cb^2/\ell^2$ for distinct neighbors.
+For the orbital term the corresponding ratio uses $B_{k-1}$.
+
+Consequently the outside cost is bounded below by $F_{N-i+k}$
+minus this kinetic cost. By Proposition~\ref{prop:gasenergy},
+$F_{N-i+k}\ge F_N+cuk-Cui$. Choose $\eta$ small and then $K$
+large to make the kinetic cost at most $cuk/2$, using
+$k\ge\eta\rho|U|/2$. Inside use \eqref{eq:gasentropy}.
+We obtain
+\[
+ \mathcal F(\sigma)-F_N\ge c'u\rho|U|-Cu\mathbb E_\sigma n_\phi .
+\]
+With $G=-\lambda n_\phi$, put $f_0(\lambda)=-\log M_G$. By
+\eqref{eq:gastilt}, $Cu f_0'(\lambda)+T f_0(\lambda)\ge c'u\rho|U|$
+on $[0,1]$. Since $f_0$ is increasing and $T\le u$ this gives
+$f_0(1)\ge c''\rho|U|$. Markov's inequality now proves the lower
+tail for small $b_-$.
+
+Finally tile by squares of side $r$ to $2r$. For each meeting
+$U$ take a cutoff $\chi$ equal to one on the triple square and
+zero off the quintuple square, with gradient at most $C/r$.
+For $Q=\sum_\chi(n_\chi-1)_+$ the nonisolated count is at most
+$2Q$ and $\sum_i|\nabla_i Q|^2\le Cr^{-2} n_{U'}$ for a cell
+cover $U'$ of the enlarged squares with $|U'|\le C|U|$.
+In \eqref{eq:gascost} for $U'$ use the reserved energy inside
+for the quintuple squares. There is bounded overlap, so one
+can divide it among finitely many disjoint-square families.
+The coloring has $p=1$ there. This adds
+$c(r^2\ell)^{-1}\mathbb E_\sigma Q$ to the lower bound, by
+\eqref{eq:gasneum}. For $G=\lambda Q$, $0\le\lambda\le r\sqrt u$,
+the gradient cost is at most $Cu\mathbb E_G n_{U'}$ and the
+entropy cost at most $2T\lambda\mathbb E_G Q$. Absorbing both
+gives $\mathbb E_G Q\le C\zeta^2\rho|U|$. Integrate in $\lambda$
+and choose $\zeta$ small in terms of $\epsilon_0$ to conclude.
+\end{proof}
+
+\subsection{Short arms and visits to a prescribed list of cells}
+Use the canonical closed Feynman--Kac law. The two intervals
+$[-\delta,0]$ and $[0,\delta]$, with
+$\delta=s^2/B$ for large fixed $B$, fit inside one period
+because $\beta u\ge\log\ell$. Call the $N$ lifted paths on either
+of these intervals arms, pairing an incoming and outgoing arm at
+each middle position. Their other ends are called anchors.
+On either interval separately the arm law is given by the free
+unnormalized bridges with generator $\Delta$, weighted by the
+interaction in that interval and closed with the symmetric kernel
+on the remaining time interval. This follows by composing heat
+kernels. Position counts at each of the three cuts have the
+equilibrium law by cyclicity.
+
+Fix $0<\epsilon<1/8$ and set $h=\rho^{-1+\epsilon}$,
+$r_0=\rho^{-1/2}/\ell^2$. In the following tests times are measured
+from the beginning of the arm. Call an arm regular when
+\begin{enumerate}
+\item its oscillation on each interval of length at most $h$ is
+at most $r_0/10$,
+\item for every $\tau\in[0,\delta/2]$, at least $c_0\ell$ dyadic
+numbers $b'\in[\rho^{-1/4},\rho^{-1/2}]$ satisfy
+\[
+ \sup_{b'\le t\le2b'}|w(\tau+t)-w(\tau)|\le C_0\sqrt{b'},
+\]
+and the same holds for the reversed arm.
+\end{enumerate}
+Here $c_0$ is an absolute small constant. We use $C_0$ a sufficiently
+large numerical constant. The diameter of an arm always refers to
+its lift.
+
+\begin{lemma}\label{lem:gasvisits}
+Fix a neighborhood radius $A s$ with $A$ constant. Let $a_0>0$
+and $q>0$ be given. Choose $B$ sufficiently large and put
+$D_*=\sqrt{C_{\rm arm}\log B}$ with $C_{\rm arm}$ a sufficiently large fixed
+constant. For all sufficiently small densities the following
+holds. A cell fails the visit test if its neighborhood is visited
+by any irregular arm, or by more than $a_0m$ arms of diameter
+greater than $D_*\sqrt\delta$. The probability of failure of each
+of $l$ prescribed distinct cells is at most $q^l$.
+\end{lemma}
+
+\begin{proof}
+A free probability bridge of any specified lift with endpoint
+distance at most $s\rho^{-\epsilon/4}$ fails regularity with probability
+$\le C\rho^8$ for small density. To see this, write the fluctuation
+as $B_t-(t/\delta)B_\delta$, with $B_t$ Brownian motion of generator
+$\Delta$ (in this proof only the subscripted letter denotes Brownian
+motion). The straight drift on first-test intervals is
+$o(r_0)$ and the second-test drift is $o(\sqrt{b'})$.
+The same estimates hold for the endpoint correction outside an
+event of probability smaller than any power of $\rho$, by
+$|B_\delta|\le s\rho^{-\epsilon/4}$. A union bound over a mesh of
+spacing $h$ with the Brownian maximum bound on double intervals
+gives $C(1+\delta/h)e^{-cr_0^2/h}$ for the first fluctuation test.
+
+For the second test start at each integer time in the first
+half, rounding down. For a fixed start, the maximum displacement
+from the left end of each successive dyadic time annulus
+$[b',2b']$, divided by $\sqrt{b'}$, has a uniformly bounded
+exponential moment of its square. Include the first interval
+$[0,b'_{\min}]$ with the same normalization. These variables are
+independent. One may include one extra final annulus. The maximum
+displacements from the start up to $4b'$, divided by $\sqrt{b'}$,
+are bounded by convolution of this sequence with a one-sided
+geometric sequence of bounded $\ell^1$ norm, with a shift by
+one index. More explicitly, with $b'_j=2^j b'_{\min}$, let $X_j$
+be the maximum increment on $[b'_j,2b'_j]$ from its left endpoint,
+divided by $\sqrt{b'_j}$, and use $X_{-1}$ for the initial interval
+with divisor $\sqrt{b'_0}$. The normalized maximum up to $4b'_j$
+is at most $2\sum_{i=-1}^{j+1}2^{(i-j)/2}X_i$. By the triangle
+inequality in sequence $\ell^2$, the sum of the squares of these
+bounds is at most $C\sum_i X_i^2$. Independence and the one-interval
+bound give an exponential moment at a fixed positive parameter
+bounded by $\exp(C\ell)$.
+Since there are at least $2c_0\ell$ scales, the probability of
+too few good scales is at most $\exp((C-cC_0^2)\ell)$, allowing
+a fixed factor in the displacement threshold for interpolation.
+The $4b'$ interval covers the rounding error, by bounding each of
+the two positions relative to the integer start. Sum over at most
+$C(1+\delta)$ starts and repeat after reversal. This proves the
+bridge estimate with $C_0$ independent of $\epsilon$ and $B$.
+
+For one of the two intervals, let $J_1$ be the sum over the
+specified cells of the number of long visitors as in the statement.
+Let $J_2$ count irregular visitors with the same multiplicities.
+We prove
+\[
+ \log\mathbb E e^{J_1}\le (a_0/8)ml,\qquad
+ \log\mathbb E e^{\lambda J_2}=o(1)l
+\]
+for any fixed $\lambda\ge1$ chosen before $B$. In particular, if
+all cells fail, the sum of $J_1$ on one side is at least $a_0 ml/4$
+or that of $J_2$ on one side is at least $l/4$. Taking $\lambda$
+large in terms of $q$ and then $\rho$ small proves the assertion.
+
+Here are the kernel and trace details. For long visits use diameter
+bins $(d,2d]\sqrt\delta$, $d=2^i D_*$, $i\ge0$. For irregular
+visits use the bins starting at $d=1$ and include diameters below
+or equal to $\sqrt\delta$ in the first one. A single arm in a bin
+can visit at most $C_A(1+d^2/B)$ of the prescribed neighborhoods,
+even if its lift winds around the torus. If it visits any, its
+endpoints are in the $(As+2d\sqrt\delta)$ neighborhood of the
+specified cell union. Let $p_d$ be a cutoff equal to one there,
+decreasing to zero in the next $\sqrt\delta$, and let $\Omega_d$
+extend that neighborhood by $2\sqrt\delta$. Use a whole-torus
+domain if appropriate. There is a cell cover of $\Omega_d$ of
+area at most $C_A(1+d)^2 ls^2$.
+
+Expand the exponential of the sum into a product over particles
+of one plus the excess weight over one. In each excess term drop
+all interactions incident with the selected particles. A single
+selected free bridge in bin $d$, integrated with its excess weight,
+has kernel bounded pointwise by
+\begin{equation}\label{eq:gaskilled}
+ e^{-2b_d}p_d(x)\big(e^{c_1\delta\Delta_{\Omega_d}}\big)(x,y)p_d(y),
+ \quad b_d=
+ \begin{cases}
+  \kappa d^2 & (J_1),\\
+  \kappa d^2+\ell & (J_2),
+ \end{cases}
+\end{equation}
+with $c_1>1$ and $\kappa>0$ fixed. Indeed the Gaussian for
+a lifted displacement at least $d\sqrt\delta/2$ gives an extra
+$Ce^{-cd^2}$ upon widening. Otherwise use the maximum tail
+of the centered bridge, with an enlarged constant for the first
+irregular bin. For irregular arms with shorter displacements
+than $s\rho^{-\epsilon/4}$ take the geometric mean of this bound
+and the regularity bound above, gaining $\rho^4$. For larger
+displacements $d^2\ge B\rho^{-\epsilon/2}/4$, so reducing the
+Gaussian exponent pays the same factor. The widened bridge has
+fixed positive probability of staying within $\sqrt\delta$ of
+the straight segment, hence within the lifted domain projected
+back to the torus, since the whole segment is within $2d\sqrt\delta$
+of the visiting point. Sum over permissible lift classes.
+The weight $\exp(\lambda C_A(1+d^2/B))$ is absorbed by choosing
+$B$ large, with $\lambda=1$ for $J_1$. This proves
+\eqref{eq:gaskilled} with Dirichlet killing.
+
+For clarity, the trace comparison from \cite[Section~6]{DU} with these
+bins works as follows. Enlarge the one-particle space by a direct
+sum of $L^2(\Omega_d)$ and embed by
+$f\mapsto (f,(e^{-b_d/2}p_d f)_d)$. Write $J$ for its symmetric
+$N$-fold power, and $\mathcal H$ for the colored Hamiltonian.
+Only the original color interacts with itself. The added colors
+have one-body operators $-c_1\Delta_{\Omega_d}+b_d/\delta$.
+Summing \eqref{eq:gaskilled} over the assignments bounds the
+tested kernel by $J^*e^{-\delta\mathcal H}J$. Trace against the
+positive exterior kernel and apply Schatten H\"older with powers
+$\beta/(\beta-\delta)$ and $\beta/\delta$. Writing $Y$ for $J_1$
+or $\lambda J_2$, this yields
+\[
+ \mathbb E e^Y
+ \le\left(\frac{\operatorname{Tr}(J^*e^{-\delta\mathcal H}J)^{\beta/\delta}}
+                  {Z_N}\right)^{\delta/\beta}
+ \le\left(\frac{\operatorname{Tr}e^{-\beta(\mathcal H-n_{W_0})}}{Z_N}
+       \right)^{\delta/\beta},
+\]
+where
+\[
+ a=\tfrac12\log(1+\textstyle\sum_d e^{-b_d}p_d^2),\qquad
+ W_0=2a/\delta+c_1|\nabla a|^2 .
+\]
+For the last inequality we detail the interpolation from
+\cite[Lemma 6.2, (20)]{DU}. Write $J=e^{n_a}U$ with $U$ isometric, so
+min--max first removes the compression. For the sandwich
+$e^{n_a}e^{-\delta\mathcal H}e^{n_a}$ interpolate by
+$e^{(2t/\delta-1)n_a}e^{-t\mathcal H}e^{n_a}$.
+The derivative of half the squared norm of an evolving vector
+is at most minus the quadratic form of $\mathcal H-n_{W_0}$
+on that vector, by the gradient product rule.
+The calculation applies on every exterior power, with the sum of
+the corresponding forms. Integration bounds the sum of the first
+$k$ log singular values by $-\delta$ times the sum of the lowest
+$k$ energies for every $k$. Taking the supremum after subtracting
+$kt$ bounds the sum of positive parts above level $t$.
+Integrating in $t$ against $q'^2e^{q't}$ proves the trace comparison
+at $q'=\beta/\delta$. The argument applies first to finitely many
+bins and the kernel expansion then increases to its limit.
+
+By Cauchy--Schwarz,
+$W_0\le C\delta^{-1}\sum_d e^{-b_d}{\bf1}_{\Omega_d}$.
+Hence $\|W_0\|_\infty\le u$ and $b_d/\delta\ge 2(C+1)u$
+with $C$ the increment constant in Proposition~\ref{prop:gasenergy},
+by choosing $C_{\rm arm}$ large and then $B$ large. Indeed
+$\delta^{-1}\le Bu/K^2$ and $\delta^{-1}\ge Bu/(4K^2)$.
+For the long bins the sum of $e^{-b_d}$ is $O(B^{-\kappa C_{\rm arm}})$
+and the smallest $b_d$ is $\kappa C_{\rm arm}\log B$. Choose $\kappa C_{\rm arm}>2$
+and then increase $B$ so that both inequalities hold.
+For $J_2$ use the factor $e^{-\ell}$ in the same upper bound.
+In a sector with $j$ original particles integrate the mean
+of $n_{W_0}$ along the field $-tW_0$, $0\le t\le1$, using
+Lemma~\ref{lem:gascounts}. The cost of $Z_j/Z_N$ is at most
+$\exp(C\beta u(N-j))$, absorbed together with $W_0$ on the
+other colors by half their gaps. Each sector occurs once in
+symmetric space. Summing over the other occupations without
+the total-number constraint and bounding each ideal grand
+partition function by the periodic heat kernel gives
+\[
+ \log\mathbb E e^Y
+ \le C_A ml\sum_d(1+d)^2 e^{-b_d}
+    + C_A\delta T\, ls^2(V^{-1}+T)
+       \sum_d (1+d)^2 e^{-\beta b_d/(2\delta)} .
+\]
+The second prefactor is at most $C_{A,K}l$ because
+$V\ge s^2$, $T\le u$ and $\delta T\le1$.
+For $J_1$ increase $B$ to make the first sum sufficiently small.
+For $J_2$ both terms are $o(l)$ since $m=O_K(\ell)$.
+This completes the proof.
+\end{proof}
+
+\subsection{Survival against a frozen environment}\label{sec:gassurv}
+The following estimate uses a feature of two dimensions. After a
+contact a typical obstacle gives a logarithmic expected number of
+returns. We use that gain before summing over neighboring paths.
+
+Orient an arm from its anchor to its middle position, reversing time
+when needed. For a list $\mathcal L$ of other arms on the same side
+and $|a-z|\le6s$, let $k(a,z;\mathcal L)$ be the free heat kernel
+$g_\delta(z-a)=(4\pi\delta)^{-1}\exp(-|z-a|^2/(4\delta))$
+times the probability-bridge expectation of the following weight.
+Use the short lift, require containment in the $10s$-ball about $a$,
+and include the interaction with $\mathcal L$. Use zero outside this
+endpoint range. Distances and interpolations in a bounded multiple
+of $s$ are always taken in a common chart for large $n$.
+The ratio $k/g_\delta$ is nonincreasing as the list grows.
+
+Fix a small number $\nu>0$. We need many pairs whose two kernels
+are at least $g_\delta/2$ at the realized position, and both at
+least $g_\delta/2$ throughout most of each of three prescribed cells.
+For a pair with incoming anchor in cell $v$ these cells are $v$
+and its east and north neighbors.
+\begin{lemma}\label{lem:gasreserve}
+For every $q>0$ and $\nu>0$ the parameters above can be chosen so
+that, except on a random set of cells containing any $l$ specified
+cells with probability at most $q^l$, each cell $v$ supplies at least
+$c m$ distinct pairs with the following properties.
+\begin{enumerate}
+\item Their incoming anchors belong to $v$, both arms have diameter
+at most $D_*\sqrt\delta<s/4$, and each of the three cut points
+has distance greater than $r$ from every other point at its cut.
+The numbers of cut points at each phase in the $100s$ neighborhood
+are at most $C m$.
+\item For each arm use all the other realized arms on its side as
+$\mathcal L$. At its realized position the kernel satisfies
+$k\ge g_\delta/2$. In each prescribed cell this same bound holds
+for both arms outside a set of relative area at most $\nu$.
+\end{enumerate}
+The conclusion still holds for the indicated pairs upon removing
+any members of their obstacle lists.
+\end{lemma}
+\begin{proof}
+Impose the count and isolation tests of Lemma~\ref{lem:gascounts}
+on the three cuts in a fixed neighborhood, say all cells within
+$200s$, and use Lemma~\ref{lem:gasvisits} with $A=150$.
+Choose the nonisolation tolerance and long-visitor tolerance
+so small that at least $b_-m/2$ pairs homed at $v$ pass the first
+item. Indeed a short first arm has its middle end in the neighborhood,
+and if a second arm is long it then counts as a long visitor.
+All short visitors start nearby, so there are at most $Cm$ visitors,
+all regular. These tests have the required simultaneous bounds:
+from $l$ prescribed cells extract at least $c l$ with disjoint
+enlarged neighborhoods. Choose a failing test and, if needed,
+a witnessing nearby cell for each. There are at most $C^l$
+such choices, with one type of failure on at least a fixed
+proportion of the separated list. Apply the corresponding lemma
+there with sufficiently small failure probabilities. No independence
+between tests is required.
+
+For a trial bridge $a\to z$, assume both endpoints are separated
+by more than $r_0$ from the corresponding pins of an obstacle $w$.
+In the first and last $h$ time intervals contact within $R_v$ costs
+$o(\rho^8)$ in probability by regularity and the Gaussian maximum
+estimate, since $6sh/\delta=o(r_0)$.
+For a contact during $[h,\delta/2]$ consider the first such contact
+inside the closed confinement ball. At that stopping time $\tau$,
+a free bridge from its current position to $z$ has, at delay $t$
+on a good scale of $w$, probability at least $c/t$ to be within
+$R_v+1$ of $w(\tau+t)$. Its variance per coordinate is comparable
+to $t$, and the additional bridge drift has size at most
+$Cst/\delta=o(\sqrt t)$ at all such delays. Here the unique image
+of the obstacle near the contact can be followed on its lift.
+There are $c_0\ell$ disjoint delay intervals up to endpoints,
+all ending before $3\delta/4$ in absolute time. By the strong
+Markov property the unconditional expected occupation of that
+enlarged tube on $[h,3\delta/4]$ is at least $c\ell$ times
+the hitting probability. Confinement after the hit is unnecessary.
+The Gaussian density bound thus gives the first-half cost, apart
+from the short end interval, at most
+\begin{equation}\label{eq:gastube}
+ \frac C\ell\int_h^{3\delta/4}
+ \exp\!\left(-\frac{\operatorname{dist}(w(t),(1-t/\delta)a+(t/\delta)z)^2}
+                        {Ct}\right)\frac{dt}{t}.
+\end{equation}
+The periodic Gaussian bound here follows by summing images,
+since $\delta\ll L^2$. Use reversal for the other half.
+Only visitors to the tested neighborhood can affect a confined
+bridge. Leaving the ball costs $C e^{-cB}$ for each proposed
+bridge, counted only once regardless of the number of visitors.
+
+For the actual short arms sum the exponential in
+\eqref{eq:gastube} over the candidate pairs for each fixed $w$.
+The centers lie within $D_*\sqrt t$ of the corresponding
+$r$-separated anchors, giving the bound
+$C(1+(1+D_*^2)t/r^2)$ by disk packing in shells of width $\sqrt t$.
+After reversal use the separated middle positions instead.
+For proposals to a point $z$ in any prescribed cell the forward
+centers at a common $z$ are $r/4$-separated, with bound
+$C(1+t/r^2)$. In reverse time average over $z$ uniformly in the
+cell. For each anchor the integral average of the exponential
+is at most $Ct/s^2$, by the Jacobian of the affine interpolation.
+Exclude proposed points within $r_0$ of any middle pin in the
+neighborhood, losing $O(mr_0^2/s^2)=o(1)$ of the area.
+Thus after summing over at most $Cm$ visitors and dividing by
+the number of candidate pairs, the average loss $1-k/g_\delta$,
+at the actual ends and in all three cell averages together,
+is at most
+\[
+ C e^{-cB}+
+ C\left(\frac{\log(\delta/h)}{\ell}
+                  +\frac{(1+D_*^2)K^2}{B\zeta^2}\right)+o(1).
+\]
+This bound holds deterministically on the stated good event,
+with only the trial bridge and proposed endpoint averaged.
+In the reverse average one uses $m\delta/(s^2\ell)\le4K^2/B$.
+Omit each arm from its own list. All bounds use the indicator
+of contact, with no dependence on the strength of repulsion.
+
+Fix $K,\zeta$ from the count estimates first. Increase $B$ with
+$D_*=\sqrt{C_{\rm arm}\log B}$ as in Lemma~\ref{lem:gasvisits}, then
+decrease $\epsilon$ since $\log(\delta/h)/\ell\to\epsilon$.
+The last display can be made arbitrarily small. Markov's inequality
+first on the loss and then on the exceptional area gives the
+second item for at least half the candidate pairs. Monotonicity
+of the kernels gives the final assertion.
+\end{proof}
+
+\section{Extraction and readout of independent currents}\label{sec:gasextract}
+We use the notation of Proposition~\ref{prop:measurement}.
+Let $\gamma$ denote the one-particle density matrix with trace $N$.
+By translation invariance it has a continuous kernel:
+the nonnegative momentum occupations sum to $N$, so the Fourier
+series converges absolutely. In particular $\gamma(x,x+z)$
+depends only on $z$.
+\begin{proposition}\label{prop:gasreadout}
+For every fixed $M\ge1$ and $0<p<1/2$, at low temperature and all
+sufficiently small densities there is a random mask $\mathcal M$ on
+the cell torus with probability at most $p^k$ of deleting any
+specified $k$ distinct edges. With conditionally independent counts
+as in Proposition~\ref{prop:measurement}, we have
+\begin{align}
+ \operatorname{Var}(W_1)&\ge
+       \mathbb E\operatorname{Var}(H\mid D,\mathcal M),\label{eq:gaswind}\\
+ \gamma(x,x+z)&\ge c\rho\,\mathbb E\sum_d\sqrt{p_d p_{d+s_{ab}}}.
+ \label{eq:gasaff}
+\end{align}
+Here $W_1$ is the total first-coordinate winding number. We may take
+$a=0$ and $b$ any nearest cell index to $z/s$ by coordinatewise
+rounding. The constant $c>0$ may depend on $M,p$. The same mask
+law works for all displacements.
+\end{proposition}
+
+\subsection{A positive expansion}
+We recall the bounded-degree observation in \cite[Section~9, Lemma~10]{Price}. Suppose independent variables at vertices of a graph of
+degree at most $\Delta$ interact through factors $1-d_e$ with
+$0\le d_e\le1$, depending only on the endpoints of $e$, and
+$\mathbb E d_e\le\eta$, uniformly. For fixed $\Delta$ and
+$\eta\downarrow0$ put $q'=\eta^{1/(4+4\Delta)}$, using any positive
+upper bound tending to zero. Then
+\begin{equation}\label{eq:gaspositive}
+ \mathbb E\prod_e(1-d_e)
+ =\sum_{S}\mathbb P_{\rm Ber(q')}(S)\,U_S,\qquad
+ U_S=\sum_{F:\,V(F)\subset S}(-1)^{|F|}(q')^{-|V(F)|}
+                 \mathbb E\prod_{e\in F} d_e .
+\end{equation}
+Here $F$ is an edge subset, $V(F)$ its incident vertices, and
+$\mathbb P_{\rm Ber(q')}$ includes vertices independently. Each
+$U_S$ uses only laws in $S$ and is positive. Under the normalized
+weights the chance of including a given $k$-set is at most $(3q')^k$.
+Indeed the identity follows by expansion. For positivity induct on
+$|S|$ to bound $U_S/U_{S\setminus\{i\}}$ between $1/2$ and $3/2$.
+The terms using $i$ split over its connected component of $j\ge2$
+vertices and the remainder, whose contribution is $U_{S\setminus
+V(\text{component})}$. A maximal matching in the component has
+size at least $j/(2+2\Delta)$, bounding its defect expectation
+by $(q')^{2j}$. There are at most $C_\Delta^j$ components of size
+$j$ containing $i$, by a tree traversal and choice of extra edges.
+After division the absolute error from one is at most
+$\sum_{j\ge2} C_\Delta^j 2^{j-1}(q')^j<1/2$ for small $\eta$.
+The single-vertex conditional probability bound and iteration
+give the inclusion estimate.
+
+When the variables themselves must be retained, the same formula
+with the expectation omitted defines a \emph{signed} density on
+the selected variables. We will use a different device below when
+the unintegrated density must stay positive.
+
+\subsection{Free arms, names and the two ways of conditioning}
+The construction here uses a single cut inside the thermal period,
+as in the subperiod case of \cite[Section~9]{Price}. We give the details
+because the choice of what is conditioned on will be essential.
+Give the $N$ middle positions distinct names. Independently permute
+the names of the incoming and outgoing arms, retaining their
+assignments to the middle names. Equivalently, with the exterior
+trajectories and the two lists of anchors fixed, sum over a bijection
+on each side to the middle names. All bijection pairs have the same
+combinatorial factor. Indeed inserting independent uniform
+permutations of the labeled paths at the two cuts merely composes
+the permutation in the symmetric trace. Keep all lift classes
+of exterior paths.
+
+Mark each middle name independently with probability
+$\alpha=J_*/m$, where $J_*$ is a large constant fixed after $B$
+and before decreasing $\rho$ so $\alpha<1$. A frozen name has its
+position, both assignments and both paths recorded. Freeze the
+unmarked names. On the initial lists of marked anchors and positions
+perform the following simultaneous tests.
+\begin{enumerate}
+\item Freeze a name if either arm leaves the $10s$-ball about its
+anchor or ends farther than $6s$ from the anchor, using the lift.
+\item Freeze a name if either anchor has more than $C_1 J_*$ marked
+anchors of the same cut within $50s$. Freeze both names in any pair
+of marked points at a common cut at distance at most $r_0$. This
+test includes the anchor cuts and the middle cut.
+\end{enumerate}
+In subsequent rounds freeze a remaining name if an anchor or its
+middle position is within $r_0$ of a frozen point of the same cut,
+or either arm has $k<g_\delta/2$ against the currently frozen paths
+on its side. Each round is simultaneous. Stop when no new name
+freezes. Use the same procedure for the open kernel with a
+distinguished marked name split into an incoming point $x$ and
+an outgoing point $y$. Apply every middle point test to each of
+these two points separately, with no test between them. Discard
+open terms where the distinguished name freezes.
+
+With the recorded data, including the rounds, fixed, the only
+remaining restrictions are the individual arm confinement and
+endpoint tests, including the final kernel test, and pairwise
+middle-point exclusions. To verify this, the cap uses the original
+lists of marked anchors which are fixed. All initially offending
+pairs were frozen together. No surviving point can change their
+status or introduce a new violation. A failure in a later round
+uses only the failing name's data and earlier frozen data.
+Passing the final obstacle and separation tests implies passing
+all earlier such tests. This reconstructs every round. The tests
+on anchors against other anchors use only the fixed lists.
+
+For the remaining arms integrate first under their independent
+single-arm laws, proportional to their individual kernel weights
+including confinement and interaction with the frozen paths.
+The only interaction left is among simultaneous arms. On each side
+join every two remaining anchor indices at distance at most $21s$.
+By confinement this graph contains every possible interaction for
+small $\rho$ and has a fixed degree bound depending on $J_*$.
+Its edge defects are one minus the pair interaction weight, with
+mean $o(1)$ uniformly over allowed endpoint assignments. Indeed
+each bridge law has density at most two relative to the free law.
+The difference of two independent free bridges is a bridge of twice
+the diffusivity. Both its endpoints are at distance at least $r_0$
+from the collision lattice. Lift the anchors within $21s$ of each
+other. Under confinement the difference stays within $41s$ of
+zero, so only the collision disk at zero can matter. For an upper
+bound drop confinement and stop the free difference bridge at its
+first hit of this disk during $[h,\delta/2]$. This is a stopping
+time in the difference filtration. The remaining endpoint lies
+within $33s$ of zero. Up to $h$ the Gaussian estimate applies
+as before. Now apply the return argument of \eqref{eq:gastube}
+with a fixed obstacle and doubled diffusivity.
+For $h\le t\le3\delta/4$ the drift of its
+mean from the starting difference is at most $12st/\delta$.
+Hence the integral in \eqref{eq:gastube} before division by $\ell$
+is bounded by
+\[
+ C\int_h^{3\delta/4}
+      \exp\!\left(-\frac{(r_0-12st/\delta)_+^2}{Ct}\right)\frac{dt}{t}
+ \le C\big(1+\log(\delta/r_0^2)\big)=O_{K,B}(\log\ell).
+\]
+Here $12s r_0^2/\delta=o(r_0)$, so use the Gaussian factor up
+to $r_0^2$, and reverse for the other end. This proves the
+uniform defect bound.
+
+Apply \eqref{eq:gaspositive} with vertices the surviving arms.
+Use one deterministic degree bound and one uniform defect upper
+bound throughout. In particular $q'$ stays fixed when the endpoints
+and bijections vary, in both the closed and the split kernel.
+Record the selected subset and, for every middle name it touches,
+both assignments and the position. The weight $U_S$ is fixed by
+these data. Call the other surviving names free. No selected
+trajectory is added back to the obstacle lists. Every arm surviving
+the freezing rounds, including those then recorded by the expansion,
+has displacement determined by its endpoints on the short lift.
+Frozen paths have their actual lifts recorded. Thus integration
+preserves the closed winding law. A coupling useful for probability estimates is to
+sample a full closed configuration first, and then draw $S$
+from the normalized expansion conditional on the record, endpoints
+and assignments, without using the surviving path interiors.
+The original configuration has the correct marginal, and the
+augmented marginal after forgetting those interiors is exactly
+the expanded law.
+
+Write $\mathcal F_0$ for the record so far, including the exterior,
+the frozen data, the subset and recorded names, the remaining
+anchor lists on each side, and the list of free names.
+Let $\mathcal F$ also specify all named free positions, leaving
+the two free bijections unspecified. Conditional on $\mathcal F$
+these bijections are independent: their weights are the two products
+of single-arm kernels with their individual endpoint tests.
+Every remaining middle exclusion depends only on the specified
+positions. This is the conditioning for the incoming winding
+variance argument, as in \cite[Lemma 4.1]{Three}.
+
+For the off-diagonal argument, specify one distinguished free
+name and retain all named positions except its own. Call the
+data $\Xi$. The mass of the closed law summed over distinguished
+free names with weight $1/\alpha$ has the factorization
+\begin{equation}\label{eq:gasclosed}
+ C_\Xi(x)\,dx\,d\kappa(\Xi),\qquad C_\Xi(x)=A_\Xi(x)B_\Xi(x).
+\end{equation}
+Here $A_\Xi,B_\Xi$ sum the respective products over the two
+bijections with distinguished position $x$, including separation
+from every other middle point on both sides. Repeating this
+indicator on both sides does not change the closed weight.
+All common factors, including the count factor, are in $\kappa$.
+In the open kernel the two products use $x$ and $y$ separately.
+In fact the kernel with trace $N$ sums over the choice of one
+middle name to split, with the other positions integrated.
+Requiring the name to be marked and weighting by $1/\alpha$
+preserves this sum before discarding terms. Discard frozen and
+subset-touched distinguished terms, all nonnegative by the
+expansion, and reconstruct the rounds as above. This gives
+$\gamma(x,y)\ge\int A_\Xi(x)B_\Xi(y)\,d\kappa(\Xi)$. By symmetry
+and the arithmetic-geometric mean inequality, as in \cite[(70)]{Price},
+\begin{equation}\label{eq:gashell}
+ \gamma(x,y)\ge\int\sqrt{C_\Xi(x)C_\Xi(y)}\,d\kappa(\Xi).
+\end{equation}
+
+We now return to the closed probability law. Instead of specifying
+the positions as for $\mathcal F$, expose the pairing of the
+remaining arms through the middle names, but leave the assignment
+of names to these pairs uniform. Index each pair by its incoming
+anchor and call the cell of this anchor its home. The unnormalized
+position density is the product of the two single-arm kernels per
+pair with their respective tests, multiplied by separation of
+all remaining positions from each other and from all fixed
+middle points. At this stage no test involves the remaining
+names. The pairing will be used only to construct extra variables
+in this closed law.
+
+\subsection{Supplying neighboring cells}
+Fix a small $\nu>0$ as in Lemma~\ref{lem:gasreserve}. Retain pairs
+with anchors within $s$ of one another whose kernel tests against
+the frozen lists hold simultaneously on a fraction at least
+$1-\nu$ of each prescribed cell. The individual endpoint range
+is automatic in these cells. Also require at most $C_2m$ fixed
+middle points in the $10s$ neighborhood of the home, taking
+$C_2$ large enough for the cut count bound in that lemma.
+These are tests of the record and pairing alone. Expose the
+positions of unretained pairs. The anchor cap bounds the number
+of surviving incoming anchors per cell by $C_1J_*$, since a single
+survivor there forces the original cap. Every unretained position
+is within $6s$ of such an anchor. Hence their number near any
+prescribed cell is $O(J_*)$.
+
+For clarity, for every prescribed small $q_1>0$, the probability
+that $l$ distinct specified cells all have fewer than $c_1J_*$
+retained home pairs is at most $q_1^l$, with $c_1>0$ fixed.
+Use the coupling to the full sample. In a passing cell of
+Lemma~\ref{lem:gasreserve}, at least $cm$ pairs meet the
+stronger tests against the full configuration. Independent marking
+therefore supplies at least $cJ_*/2$ such marks except with
+probability $\exp(-c'J_*)$. For each cut the full count bound
+and a binomial tail bound ensure the cap for these marks except
+with probability $\exp(-c'J_*)$ when $C_1$ is sufficiently large.
+For joint tests on separated cells, use, for each chosen kind of
+failure, only the relevant cut. The trials at distinct points of
+that cut use distinct names, regardless of trajectories between
+cuts. The marks passing these stronger tests can never be frozen,
+by monotonicity. A loss to the expansion subset in each of $l'$
+specified passing cells with caps has conditional probability at
+most $(C J_* q')^{l'}$, by choosing one of the two arms of a
+marked pair per cell and using \eqref{eq:gaspositive}. The subset
+coupling permits this estimate even with the full paths known.
+All other marks counted this way meet the retention tests. In
+combining different causes, select a separated sublist of size
+at least a fixed multiple of $l$, and then a single failure
+type on a fixed proportion of this sublist. The union cost
+is at most $C^l$. First make $q$ in Lemma~\ref{lem:gasreserve}
+small, then $J_*$ large, then $\rho$ small. This proves the
+stated estimate.
+
+Let $h_i$ be the probability density proportional to the two
+kernel factors of retained pair $i$ including all individual tests
+and exclusions against the now fixed positions. The joint density
+of retained positions is proportional to
+\begin{equation}\label{eq:gasproduct}
+ \prod_i h_i(z_i)\prod_{i<j}{\bf1}_{\{\operatorname{dist}(z_i,z_j)>r_0\}}.
+\end{equation}
+Fixed exclusions remove at most $C(m+J_*)r_0^2=o(s^2)$ area in
+any of the three prescribed cells of a retained pair.
+Consequently $h_i\le C_B/s^2$ everywhere and $h_i\ge c_B/s^2$
+on at least $(1-2\nu)s^2$ of each prescribed cell, even after
+removing its boundary strip of width $2r_0$ for this lower bound.
+Indeed both free kernels there are between $c_B/s^2$ and $C_B/s^2$
+and the surviving ones are at least half as large on the tested
+set. Their product integrates to between $c_B/s^2$ and $C_B/s^2$
+by the range cutoff. The constants do not depend on $J_*$.
+
+\subsection{Two thinnings and the exact cell weights}
+Thinning below means expanding a density into a mixture of two
+probability densities and keeping the mixture label as an auxiliary
+variable. Retain the entire exclusion product in \eqref{eq:gasproduct}
+throughout. In particular the labels need not be independent
+under the tilted law.
+
+Partition each home's retained pairs into two groups as equally
+as possible, for the two outgoing edges, by their indices.
+For each pair in the group for $e=(v,w)$ choose a subset of
+area $(1-2\nu)s^2$ in each of $v,w$ where the lower bound holds
+and outside the boundary strips. Use deterministic measurable
+choices, for instance trimming by a coordinate quantile. The
+density contains, with a fixed weight $\lambda_B>0$, the equal
+mixture of the two uniform laws. Call this label a first success.
+Even conditional on all other positions and labels, the chance of
+success is at least $\lambda_B/2$ for sufficiently small $\rho$.
+Indeed only $O(J_*)$ other positions have ranges overlapping these
+cells, so the success component loses at most $O(J_*r_0^2/s^2)$
+of its integral and the total integral is at most one.
+The same lower bound holds after any partial exposure of other
+labels by averaging. Thus, from homes supplying $c_1J_*$ pairs,
+the probability that each of $k$ specified edge groups has fewer
+than $M$ successes is at most $\exp(-c_B'J_*k)$ for $J_*$
+large enough. This follows by sequential domination by independent
+Bernoulli variables, or by applying the exponential lower-tail
+test to the sum over these disjoint groups.
+
+Keep the first $M$ successes on each edge with enough successes.
+Choose $0<\tau<1/32$ small and $8M\nu<\tau$.
+In each cell intersect the corresponding subsets of at most
+$4M$ choices touching that cell. Trim the intersection to a
+common set $P_v$ of area $A_0=(1-\tau)s^2$. For each kept success
+split its law again, keeping the equal mixture of uniforms on
+the two common sets with weight $(1-\tau)/(1-2\nu)$. Conditional
+on the first labels, and integrating over the tested pair's position
+while all other pairs' positions and labels are fixed, this second
+failure probability is at most $2\tau$: under the remaining exclusion
+factors, the first-success density loses at most $O(J_*r_0^2/s^2)$ of
+its normalization.
+If any of the $M$ choices fails, discard that edge. For $k$
+specified such edges the joint failure probability is at most
+$(2M\tau)^k$, by the same conditional bounds. Reveal all unused
+positions, including every discarded edge's positions, keeping
+the uniform assignment of names unrevealed.
+
+On the edges still present the base law consists of $M$ independent
+fair choices per edge between its tail and head, with uniform
+positions on the chosen common sets. For $k$ choices in cell $v$
+let $Z_v(k)$ be the probability that $k$ independent such points
+are separated from each other and all exposed locations.
+Different cells cannot conflict because of the boundary strips.
+For $0\le k\le 4M$,
+\[
+ 1-\varepsilon_\rho\le Z_v(k)\le1,\qquad
+ \varepsilon_\rho=C_M(1+m+J_*)r_0^2/s^2=o(1).
+\]
+This holds in every cell with choices: any incident retained
+pair certifies the bound on nearby fixed points, and the range
+and anchor caps bound all further revealed points. Use $Z_v(0)=1$
+elsewhere. After integrating positions, the fair choices have
+weight $\prod_v Z_v(k_v)$, where $k_v$ is their count in $v$.
+
+Split each factor into $1-\varepsilon_\rho$ and its nonnegative
+remainder. Call a vertex exceptional when the remainder is taken.
+Conditional on all choices these flags are independent with
+probabilities at most $2\varepsilon_\rho$. Reveal all choices
+on edges incident with exceptional vertices and remove those
+edges from the mask. Conditional on the flags and these revealed
+choices, the remaining choices are exactly independent fair
+bits: every nonconstant factor involves only revealed choices.
+For the original positions, use in each cell the product uniform
+law conditioned on its exclusions, independently across cells,
+given the counts. This completes an exact disintegration of
+\eqref{eq:gasproduct}.
+
+Write $\mathcal B$ for the resulting data up to, but excluding,
+the remaining bits, the positions sampled from the $Z_v$ laws
+and the random naming. It includes the mask $\mathcal M$.
+The missing-edge bound $p^k$ follows from the successive estimates:
+for any $k$ specified missing edges one of the four causes
+(shortage, first thinning, second thinning, exceptional vertex)
+accounts for at least $k/4$ of them, with at least half as many
+distinct homes in the first case and at least a quarter as many
+distinct vertices in the last. The choices of subsets and endpoints
+cost at most $C^k$. Each estimate can therefore be made sufficiently
+small, without any independence assumption between stages.
+In order, choose the desired failure tolerances and $\tau,\nu$
+from $M,p$, then $K,\zeta$, then $B,D_*,\epsilon$ in the order
+in Lemma~\ref{lem:gasreserve}. This fixes the first mixture weight
+$\lambda_B$. Choose $J_*$ sufficiently large only now, then
+$\rho$ sufficiently small. In particular the common intersections
+were taken over at most $4M$ sets, independent of how small
+$\lambda_B$ is.
+
+\subsection{Reading winding and a deleted point}
+The following table records the information for each comparison.
+The rows after the first are alternative extensions of $\mathcal F_0$.
+\begin{center}
+\small
+\begin{tabular}{@{}l p{.43\linewidth} p{.39\linewidth}@{}}
+\toprule
+Record & What is fixed & What remains hidden\\
+\midrule
+$\mathcal F_0$ & Exterior, anchors, frozen and recorded data, free names &
+Free positions and assignments\\
+$\mathcal F$ & All named free positions in addition &
+Both free bijections\\
+$\mathcal B$ & Pairing and thinning data, including revealed choices &
+Retained bits, cell lists still to sample and the naming\\
+$\Xi$ & Distinguished free name and all other named positions &
+Distinguished position and both free bijections\\
+\bottomrule
+\end{tabular}
+\end{center}
+For winding we first use $\mathcal F$ alone. Only after isolating
+the incoming variance do we combine $\mathcal F$ and $\mathcal B$.
+For the kernel estimate $\mathcal B$ supplies a coupling which
+is projected to $\Xi$.
+
+\begin{proof}[Proof of Proposition~\ref{prop:gasreadout}]
+Let $X_e$ count choices of the head among the $M$ choices of a
+retained edge. The distribution of these bits given $\mathcal B$
+depends only on $\mathcal M$. The number of points still to be
+sampled in cell $v$ is
+\begin{equation}\label{eq:gasbalance}
+ k_v=b_v-D_v,\qquad
+ b_v=\#\{\text{revealed choices selecting }v\}
+     + M\#\{\text{retained edges out of }v\}.
+\end{equation}
+Only choices involved in the $Z_v$ factors are counted here.
+The first term includes choices of tails. Positions on edges
+discarded during thinning were exposed by pair index. On edges
+removed at exceptional vertices, only the choices of cells have
+been exposed, and the points remain in the exchangeable lists.
+Thus, given $\mathcal B,D$, the unassigned position lists have
+laws independent of the bits. Sample the points in each cell in
+exchangeable order, assign them to the indicated pairs there, and
+then use a uniform bijection of all free names. In particular
+conditional on $\mathcal B,D$ the \emph{named} positions still
+give no information about the bits. This uses the uniform
+permutation also for the free positions already exposed by pair
+index.
+
+Let $X$ be the normalized sum of horizontal displacements of the
+free incoming arms, normalizing by $L$. Conditional on $\mathcal F$,
+the winding is a fixed quantity plus $X$ plus the analogous
+outgoing sum, and these last two are independent. Consequently
+\[
+ \operatorname{Var} W_1\ge \mathbb E\operatorname{Var}(X\mid\mathcal F)
+ \ge \mathbb E\operatorname{Var}(X\mid\mathcal F,\mathcal B,D).
+\]
+In the latter conditioning $X$ equals $H$ plus a fixed quantity.
+Indeed, from the incoming anchor take the displacement to its
+home center, then to the chosen center, then add the chosen point's
+offset. These give the short lift also across the seam. The first
+terms are fixed and the last sum is fixed by the point lists,
+even though individual offsets need not be known.
+Every eastward center step contributes $1/n$. All previously
+revealed displacements are fixed. This proves \eqref{eq:gaswind}.
+
+For \eqref{eq:gasaff}, first take $a\ne b$ and compare the two
+closed laws at divergences $d$ and $d+s_{ab}$ using the same
+$\mathcal B$. Discard terms in which either probability is zero.
+By \eqref{eq:gasbalance} the first list has one extra point at
+$a$ and the second one extra at $b$. Select a uniform point
+of the first list in $a$ and of the second list in $b$ as the
+distinguished point, always among the points sampled by the
+$Z_v$ rule. The two lists with these points removed have the
+same counts. On each side, the resulting distinguished law,
+summed over $d$, is a submeasure of the closed distinguished
+law \eqref{eq:gasclosed} after multiplying by $1/\alpha$.
+Indeed we select only one free name by a probability rule, and
+$d\mapsto d+s_{ab}$ is injective. No new restriction is imposed
+on the open kernel.
+
+For precision, use the following common reference for the two
+submeasures before forgetting information. Take the law of
+$\mathcal B$, counting measure on $d$, the product of the
+conditioned uniform laws at the smaller counts in every cell,
+and a common uniform permutation assigning the free names to
+the residual positions, the already exposed positions, and one
+distinguished slot. This determines the same $\Xi$ on both sides.
+One may reorder the residual lists arbitrarily before assigning
+names by exchangeability. For the extra point $x$ in $a$ the
+density relative to this reference and $dx$ equals
+\[
+ \frac{p_d}{\alpha A_0}\,
+ \frac{Z_a(k_a-1)}{Z_a(k_a)}
+ {\bf1}_{\{x\in P_a,\ x\ \mathrm{admissible}\}},
+ \qquad k_a=b_a-d_a .
+\]
+Here admissible means separated by more than $r_0$ from all
+other points. The formula follows by factoring the joint
+conditioned uniform density with the last point removed.
+The other density has $p_{d+s_{ab}}$, uses $b$ and its larger
+count there, and is evaluated at $y$. Both ratios are at least
+one. Individual bijections do not enter $\Xi$. In particular
+it is unnecessary for the same paired arm to supply the two
+extra positions.
+
+Integrating the geometric mean of these densities against
+the common reference bounds \eqref{eq:gashell} from below.
+This is Cauchy--Schwarz under forgetting to $\Xi$, followed by
+monotonicity in the two measures. Equivalently one may disintegrate
+over $\Xi$ with respect to the sum of $\kappa$ and the pushforward
+of the common reference. The assertion holds for almost all
+$(x,y)$ by Fubini. Write $y=x+z$ and integrate $x$ over cell
+$a$. When $b$ is as stated, cell $a$ and cell $b$ translated
+by $-z$ overlap in area at least $s^2/4$. Passing to $P_a,P_b$
+loses at most $2\tau s^2$. Each admissibility test removes
+$o(s^2)$ more, by the very same local count bound used for $Z_v$.
+Both cells have choices since the counts change. Thus the
+integral of the product of indicators is at least $s^2/8$.
+The left side is $s^2\gamma(x,x+z)$ by translation invariance.
+Dividing by $s^2$ and using $1/(\alpha A_0)\ge\rho/J_*$
+gives \eqref{eq:gasaff}.
+
+When $a=b$ compare two copies at the same divergence and delete
+in that cell on both sides, restricting the reference to counts
+at least one there. The retained probability is at least
+$(1-p)(1-2^{-M})$ by one incident edge, and the affinity on
+the right of \eqref{eq:gasaff} is one. The same area estimate
+therefore proves the assertion after reducing $c$.
+For each fixed $b$ the right side is constant throughout its
+rounding region, so continuity extends the almost-everywhere
+bound to its closure. This proves the claimed pointwise result.
+\end{proof}
+
+\begin{lemma}[Removal of the potential cutoff]\label{lem:gaslimit}
+All bounds for the Gibbs kernel, spatial correlation or winding
+moments that hold uniformly in the bounded truncations pass to the
+nonnegative measurable interaction. At fixed sufficiently dilute
+density the limiting partition function is positive.
+\end{lemma}
+\begin{proof}
+At fixed $N,L,T$ the Feynman--Kac weights decrease to the
+exponential of minus the full action, with $e^{-\infty}=0$.
+For positivity retain the identity permutation and use trajectories
+staying in small disjoint balls separated by more than $R_v$.
+Such balls exist by a square packing for all sufficiently dilute
+samples. Each gives positive integrated killed heat trace.
+The free path weights dominate the integrals also after multiplication
+by any fixed polynomial in winding, by the Gaussian sum over
+lifts. This gives convergence of the trace, the twisted trace
+and its first two derivatives. At half the heat time the kernels
+are dominated by the free kernel, which is square integrable on
+the finite product torus. Hilbert--Schmidt convergence followed by
+multiplication gives trace-norm convergence of the Gibbs operators
+at full time. Partial trace preserves convergence of the normalized
+states in trace norm. In the Fourier basis of the reduced kernels
+this gives convergence of occupation numbers in $\ell^1$, hence
+uniform convergence of kernels. These statements also cover
+potentials infinite on sets of positive area, using the limiting
+Gibbs operators on the original space with zero on excluded states.
+Only the fixed quadrant in \eqref{eq:gasneum} used a lower bound
+on any positive part of the interaction, so an annular support
+presents no additional condition.
+\end{proof}
+\section{Completion of the continuum argument}\label{sec:completion}
+
+We work first with bounded truncations as in Section~\ref{sec:gas}.
+All the inequalities below are uniform in the truncation level.
+We write $\gamma(z)=\gamma(x,x+z)$ by translation invariance.
+The kernel is continuous: its Fourier coefficients are the nonnegative
+mean occupations divided by $V$ and sum to $N/V$.
+The path representation gives $\gamma\ge0$.
+
+\subsection{Twist and winding}
+Let $W_1$ be the sum of the lifted horizontal Brownian displacements
+over a full period divided by $L$, under the canonical path measure.
+The endpoints agree up to permutation and periods, so $W_1$ is an
+integer. The characteristic function satisfies
+\[
+      Z_N(\theta)/Z_N(0)=\mathbb E\exp(i\theta W_1),\qquad
+      f_s=\frac{L^2}{2\beta N}\operatorname{Var}W_1 .
+\]
+Indeed, in the heat kernel on the cover, the constant vector potential
+is removed by multiplication by a phase and its inverse at the two
+endpoints. Periodize the resulting kernels and sum over permutations.
+Equivalently, in a product of short-time free kernels and multiplication
+operators the phases telescope along each lifted trajectory. Either
+orientation gives the same answer since path reversal negates $W_1$.
+For a bounded measurable potential this also follows by the absolutely
+convergent expansion in potential insertions at ordered times, composing
+the phased heat kernels between insertions. Its absolute value at order
+$k$ under the trace is bounded by the untwisted free trace times
+$(\beta\|\sum_{i<j}v(x_i-x_j)\|_\infty)^k/k!$.
+The winding has finite moments of every order at fixed volume by free
+Gaussian domination. Differentiating twice gives the formula of
+Pollock and Ceperley \cite{PC}. Also $f_s\le1$ by using the untwisted
+Gibbs state as trial state at twist $\theta$, since the mean total
+momentum vanishes.
+
+At low temperature choose the parameters of Proposition~\ref{prop:measurement}
+with, for example, $\epsilon=1/2$, then use Proposition~\ref{prop:gasreadout}
+with these choices. We obtain $\operatorname{Var} W_1\ge c$ and
+$\gamma(z)\ge c\rho(1+|z|_L/s)^{-1/2}$, where $|z|_L$ is the
+shortest Euclidean distance on the torus. Constants absorb the rounding
+to cells. In particular $f_s\ge c T/\rho$.
+
+\subsection{An upper power at positive low temperature}
+We give the operator bound used to implement a real spatial
+conjugation. Let $f$ be smooth and real on the torus, $A=n_f$,
+and $W=|\nabla f|^2$. For $H_N=H_N(0)$ we have
+\begin{equation}\label{eq:tiltnorm}
+             \|e^A e^{-\beta H_N}e^{-A}\|_1
+                       \le Z_N^{(-W)} .
+\end{equation}
+To see this, the real part of the quadratic form of $e^A H_N e^{-A}$
+is that of $H_N-n_W$, by integration by parts. For every $k$, the
+norm of the $k$th exterior power of the conjugated semigroup at time
+$\beta$ is at most $\exp(-\beta\sum_{i=1}^k\lambda_i)$, where
+$\lambda_i$ are the increasing eigenvalues of $H_N-n_W$ with
+multiplicities. Indeed differentiate the squared norm along the tensor
+semigroup on the antisymmetric subspace of $k$ copies of the entire
+bosonic Hilbert space. Its real generator form is bounded below, in the
+positive Hamiltonian convention, by the sum of the first $k$ eigenvalues,
+by expansion in that eigenbasis. The differentiation holds on finite
+wedges of domain vectors and extends by density. The exterior norm
+is the product of the first $k$ singular values $s_i$. Thus
+$\sum_i(\log s_i-t)_+\le\sum_i(-\beta\lambda_i-t)_+$ by maximizing
+the partial sums after subtraction of $kt$, including $k=0$. Integration
+against $e^t\,dt$ proves \eqref{eq:tiltnorm}.
+
+Take two grid cells $Q,Q'$ at center distance $d$ with $d/s$ large.
+For $0<\lambda\le1$ take $f=0$ on $Q$,
+$f=\lambda\log(d/s)+O(\lambda)$ constant on $Q'$, and
+\[
+        |\nabla f(x)|\le C\lambda/(s+|x-x_Q|_L),
+\]
+where $x_Q$ is the first center. For instance smooth the radial
+logarithm starting at $2s$ and flatten it beyond $d/3<L/2$.
+Then $W\le u$ for small enough $\lambda$. Integrating the derivative
+of the log partition function along the fields $-tW$, $0\le t\le1$,
+and applying Lemma~\ref{lem:gascounts} on the cells in each dyadic
+annulus gives
+\begin{equation}\label{eq:fieldprice}
+        \log (Z_N^{(-W)}/Z_N)\le
+                      C\beta\rho\lambda^2(1+\log(d/s)).
+\end{equation}
+Indeed cells meeting radii of order $R\ge s$ have total area $O(R^2)$
+and the weight there is $O(\lambda^2/R^2)$, with the same estimate
+on the central ball at $R=s$.
+
+For the normalized constant functions $g_Q,g_{Q'}$ on the two cells put
+$B_0=a^*(g_Q)a(g_{Q'})$. Let $P$ project onto
+$n_{Q\cup Q'}\le K_0\log(d/s)$, for a constant $K_0$ to be chosen.
+This projection commutes with $B_0$ and $e^A$, and
+$\|B_0P\|\le 1+K_0\log(d/s)$. Since
+$e^{-A} B_0P e^A=e^{f|_{Q'}-f|_Q}B_0P$, cyclicity gives
+\[
+ \operatorname{Tr}(B_0P e^{-\beta H_N})
+  = e^{f|_Q-f|_{Q'}}\operatorname{Tr}(B_0P e^A e^{-\beta H_N} e^{-A}).
+\]
+Thus \eqref{eq:tiltnorm}--\eqref{eq:fieldprice} give
+\[
+   |\langle B_0 P\rangle|
+   \le C(1+K_0\log(d/s))
+           \exp\big[(-\lambda+C\beta\rho\lambda^2)\log(d/s)\big].
+\]
+The omitted expectation has modulus at most
+$\mathbb E[(1+n_{Q\cup Q'})(1-P)]$ by restriction to occupation
+sectors, hence is at most $C_\rho(d/s)^{-K_0/2}$ by
+Lemma~\ref{lem:gascounts}. Choose $\lambda$ so $C\beta\rho\lambda<1/2$
+and $K_0$ large. This proves an upper power for
+\[
+        s^{-2}\int_Q\int_{Q'}\gamma(y-x)\,dy\,dx
+                     =\langle B_0\rangle .
+\]
+
+For the pointwise conclusion, Cauchy--Schwarz on the Fourier series
+and Proposition~\ref{prop:gasenergy} give
+\[
+ |\gamma(z+w)-\gamma(z)|\le |w|
+       \left((N/V)\,\langle\textstyle\sum_i-\Delta_i\rangle/V\right)^{1/2}
+                      \le C_\rho |w| .
+\]
+Take $Q'$ by rounding $z/s$ to the nearest cell displacement from $Q$.
+At displacements within $s/4$ of $z$ the two translated cells overlap
+in area at least $s^2/16$. Since $0\le\gamma\le2\rho$, a disk about
+$z$ of radius $c_\rho\gamma(z)\le s/4$ has $\gamma\ge\gamma(z)/2$.
+Thus the preceding integral with its prefactor is at least
+$c'_\rho\gamma(z)^3$. The upper power follows, with possibly a
+smaller exponent. Bounded separations are covered by $\gamma\le2\rho$.
+
+\subsection{A bound at the dilute high-temperature scale}\label{sec:gashot}
+The following estimate makes the high-temperature threshold
+asymptotically at most the expected transition temperature to leading
+order. It gives no matching lower bound on the transition temperature.
+All constants in the proof are uniform in bounded truncations as in
+Section~\ref{sec:gas}.
+
+\begin{proposition}\label{prop:gashot}
+There exists a constant $C_*>0$ such that, for all sufficiently small
+$\rho$, any fixed
+\begin{equation}\label{eq:gasThigh}
+ T\ge \frac{4\pi\rho}{\log\ell-\log\log\ell-C_*},
+ \qquad \ell=\log(1/\rho),
+\end{equation}
+and all sufficiently large samples with $N/V\to\rho$, there are
+$C_{\rho,T},c_{\rho,T}>0$ independent of the sample size such that
+\begin{equation}\label{eq:gashot}
+                   Z_{N-k}/Z_N\le C_{\rho,T}e^{-c_{\rho,T}k}
+                   \qquad(1\le k\le N).
+\end{equation}
+\end{proposition}
+\begin{proof}
+For $T\ge C_0\rho$ with $C_0$ sufficiently large, take $R=T$ in
+\eqref{eq:gasinc}. This gives $F_j-F_{j-1}\le -T$ for every
+$1\le j\le N$, proving \eqref{eq:gashot}. Henceforth assume
+\eqref{eq:gasThigh} and $T\le C_0\rho$, so
+$\log\beta\sim\ell$ and $\beta\rho\le\log\ell$.
+Put $K_*=\lfloor\ell/\log\ell\rfloor$. Take $V$ large enough
+that $K_*\beta\le V$ and $N\le 2\rho V$.
+
+\paragraph{The area swept out by a difference of paths}
+Fix $R'>R_v+1$. For a path $w$ in the plane or on the torus
+write $S(w)$ for the area of the union of disks of radius $R'$
+centered at its points. For a planar Brownian motion $B$ of
+generator $2\Delta$, on any interval of length at most $\beta$,
+\begin{equation}\label{eq:gassausage}
+ \mathbb E S(B)\le C\beta/\ell,\qquad
+ \mathbb E\exp(c\ell S(B)/\beta)\le 2.
+\end{equation}
+Indeed, after hitting a disk by time $\beta$, the expected
+occupation of its concentric disk of twice the radius in the
+next $\beta$ time units is at least $c\log\beta$, by the free
+Gaussian lower bound integrated from one to $\beta$. Integrate
+in the disk center and use the strong Markov property. The
+occupation integral up to $2\beta$, integrated over centers, is
+$2\beta$ times the area of the larger disk. This proves the
+first estimate. For the $m$-th moment integrate the probability
+of hitting $m$ specified disks, and sum over the $m!$ possible
+orders. In each order stop successively at the next disk, allowing
+equal times. The strong Markov property and integration of the
+remaining centers bound the ordered integral by $(C\beta/\ell)^m$,
+by induction using the first estimate uniformly in the start.
+This proves the second assertion. Projection of a planar sausage
+to the torus only decreases its area. In particular
+\eqref{eq:gassausage} applies to the difference of two independent
+free motions of generator $\Delta$.
+
+\paragraph{An entropy estimate for all old paths}
+On an interval of length $\beta/2$ set
+\[
+       A(w)=\mathbb E_{B'} S(w-B'),
+\]
+where $B'$ is an independent torus Brownian motion of generator
+$\Delta$ started at zero. This quantity is invariant under a
+constant spatial translation of $w$. For $j$ old particles let
+$Q_j$ be the sum of $A$ over the two halves of every $\beta$-leg,
+using the torus paths. Let $\mathbb P_j^0,\mathbb P_j$ be the
+normalized free and interacting canonical laws on paths and
+permutations, respectively. Then
+\begin{equation}\label{eq:gasold}
+              \mathbb E_j Q_j \le C\rho V\,\beta/\ell
+                         \qquad(0\le j\le N).
+\end{equation}
+To see this, condition under $\mathbb P_j^0$ on the permutation.
+Each cycle of length $m$ is an independent torus Brownian loop
+of duration $m\beta$ with uniform start, including all windings.
+If $p_t^L$ denotes the periodic heat kernel of $\Delta$, the law
+of the first half of that loop relative to free motion has density
+\[
+       \frac{p_{m\beta/2}^L(B_{m\beta/2}-B_0)}
+            {p_{m\beta}^L(0)}\le 2 .
+\]
+The maximum is at zero by the Fourier expansion, and the Gaussian
+image sum gives $p_{s/2}^L(0)\le2p_s^L(0)$ for every $s>0$.
+By cyclic invariance the same applies to the second half.
+Each half consists of $m$ consecutive half-legs. Under free
+motion their increments are independent and, by Jensen and
+\eqref{eq:gassausage}, each has
+$\mathbb E\exp(c\ell A/\beta)\le2$. Using Cauchy--Schwarz between
+the two halves and multiplying over the cycles gives
+\[
+            \log\mathbb E_j^0\exp(c\ell Q_j/(2\beta))\le Cj .
+\]
+This includes cycles longer than the torus mixing time.
+
+By repulsiveness the relative entropy of $\mathbb P_j$ with
+respect to $\mathbb P_j^0$ is at most $\log Z_j^0+\beta F_j$.
+The ideal gas bound at fugacity $e^{-1}$ gives
+$\log Z_j^0\le j+C(1+VT)$ as in \eqref{eq:gasentropy}.
+Also $F_j\le Cuj$ at every temperature: apply
+\eqref{eq:gasinc} with $R=u$ at arbitrarily small temperature,
+sum, and use that free energy is nonincreasing in temperature.
+Thus the entropy is at most $C\rho V$, uniformly even when
+$j$ is small. Applying the entropy inequality to the exponential
+moment proves \eqref{eq:gasold}. For $j=0$ the sum is empty.
+
+\paragraph{Insertion of a cycle}
+For $1\le k\le K_*$ insert an independent uniform-start free torus
+loop of duration $k\beta$. The mean probability that any leg meets
+an old simultaneous leg within the interaction range is bounded
+by $C k\beta\rho/\ell$, uniformly in the number of old particles
+up to $N$. In fact a specified half-leg of the new loop has law
+bounded by twice free motion with uniform start by the same
+heat kernel comparison, also for $k=1$. Integrating the start
+against a fixed old half-leg $w$ bounds its contact probability by
+$2A(w)/V$. Sum and apply \eqref{eq:gasold}.
+
+For self-interactions there is nothing to check when $k=1$.
+For two distinct legs at cyclic separation $m$, $1\le m\le k/2$,
+consider the first half of both and then the second half of both.
+Their two corresponding increments, as paths of duration
+$\beta/2$, and the displacement $z$ between their starting points
+have joint density relative to two independent free increments
+$B^1,B^2$ and area $dz$ bounded by
+\[
+ \frac{p^L_{(m-1/2)\beta}(z-B^1_{\beta/2})\,
+       p^L_{(k-m-1/2)\beta}(-z-B^2_{\beta/2})}
+      {p^L_{k\beta}(0)}
+       \le \frac{C}{m\beta}.
+\]
+The ratio follows by integrating out the two complementary
+arcs of the loop. The bound uses $p_t^L(0)\asymp t^{-1}$ for
+$t\le V$ and $k\beta\le V$. Integration of the contact indicator
+in $z$ costs at most $S(B^1-B^2)$. By \eqref{eq:gassausage}
+the contact probability for this pair is at most $C/(m\ell)$.
+Summing gives a total loss at most $C k\log k/\ell$.
+
+On the event of no such contacts the additional Boltzmann factor
+is one. Expand $Z_j$ according to the cycle of one specified label,
+retaining lengths at most $K_*$. For length $k$ the ordered
+choices of the other labels give $(j-1)!/(j-k)!$. Together with
+the factor $1/j!$ this leaves the permutation normalization
+of the remaining system divided by $j$. The free loop contributes
+$V p_{k\beta}^L(0)\ge V/(4\pi k\beta)$. Consequently, for all
+$1\le j\le N$,
+\begin{equation}\label{eq:gasrenew}
+ Z_j\ge\sum_{k=1}^{\min(j,K_*)} a_k Z_{j-k},
+ \qquad a_k=\frac{V}{4\pi\beta N k}
+       \left(1-Ck\frac{\beta\rho+\log k}{\ell}\right)_+ .
+\end{equation}
+We used $j\le N$ and the uniform estimate on the old law with
+$j-k$ particles.
+
+\paragraph{Renewal bound}
+Following the canonical cycle-insertion and renewal strategy of
+\cite[Proposition~3]{Price}, adapted here to two dimensions at the
+dilute scale, observe that since $K_*\le\ell/\log\ell$ the sum of
+losses in the harmonic
+sum is at most $C K_*(\beta\rho+\log K_*)/\ell\le 2C$.
+The harmonic sum is at least $\log(K_*+1)\ge\log\ell-\log\log\ell$.
+Hence with $C'$ independent of the cutoff and of $C_*$,
+\[
+          \sum_{k=1}^{K_*} a_k\ge
+          \frac{V}{4\pi\beta N}
+                     (\log\ell-\log\log\ell-C').
+\]
+Choose $C_*>C'+2$ in \eqref{eq:gasThigh} and write
+$D_*'=\log\ell-\log\log\ell-C_*>1$ for small enough $\rho$.
+For large samples $N/V\le\rho(1+1/D_*')$, so even at equality
+in \eqref{eq:gasThigh} we have
+\[
+  \sum_{k\le K_*}a_k>1+\frac{1}{D_*'+1},
+  \qquad a_1\ge \frac{1}{2(D_*'+1)} .
+\]
+Taking $c_{\rho,T}=K_*^{-1}\log(1+1/(D_*'+1))$ gives
+$\sum_{k\le K_*} a_k e^{-c_{\rho,T}k}\ge1$.
+For each $0\le j_0\le N$, the ratios
+$Z_{j_0+i} e^{-c_{\rho,T}i}/Z_{j_0}$ with
+$0\le i<K_*$ and $i\le N-j_0$ are at least
+$[e^{-c_{\rho,T}}/(2(D_*'+1))]^{K_*-1}$ by the one-step term.
+For $i\ge K_*$ up to $N-j_0$, \eqref{eq:gasrenew} preserves
+this lower bound by induction. Taking $j_0=N-k$ proves
+\eqref{eq:gashot}.
+\end{proof}
+
+\subsection{Suppression of long chains and winding}
+Write $C e^{-\mu k}$ for the upper bound in \eqref{eq:gashot},
+where $C,\mu>0$ may depend on the fixed density and temperature.
+Set $p_t(x)=(4\pi t)^{-1}\exp(-|x|^2/(4t))$. In the permutation
+expansion of the one-body kernel, follow the chain from its first
+endpoint to its second. For a chain of length $k$ there are
+$(N-1)!/(N-k)!$ ordered choices for the intermediate labels. Together
+with the factor $N/N!$ this leaves the symmetry factor of the
+remaining particles. Dropping all interactions involving the chain
+gives
+\[
+          0\le\gamma(z)\le C\sum_{k=1}^N e^{-\mu k}
+                       \sum_{w\in\mathbb Z^2}p_{k\beta}(z+Lw).
+\]
+Similarly the expected number of closed cycles of length $k$ and
+winding $w$ is at most $C e^{-\mu k} V p_{k\beta}(Lw)/k$ by cyclic symmetry.
+Cauchy--Schwarz over at most $N$ cycles gives
+\[
+ \mathbb E W_1^2\le C NV\sum_{k=1}^N\frac{e^{-\mu k}}{k}
+              \sum_{w\ne0}|w|^2 p_{k\beta}(Lw).
+\]
+Use $\mu k/2+|x|^2/(4k\beta)\ge |x|\sqrt{\mu/(2\beta)}$. Half of the
+resulting spatial exponential controls the image sum uniformly for
+$L\ge1$ with a shortest lift of $z$. The other half yields exponential
+decay in $|z|_L$, or in $L$ for nonzero winding. Polynomial volume
+factors in the latter bound can be absorbed by decreasing the rate.
+This proves both high-temperature estimates.
+
+Finally Lemma~\ref{lem:gaslimit} passes the inequalities to the given
+interaction at fixed finite volume before taking thermodynamic lower
+limits. This completes the proof of Theorem~\ref{thm:gas}.
+\section{The planar XY model on the Nishimori line}\label{sec:nishimori}
+
+We use turns in place of radians and take the disorder parameter
+of \cite{GS} equal to the inverse spin temperature.
+
+Garban and Spencer \cite[Question 2]{GS} ask whether synchronization methods can establish a BKT transition for the disordered planar \(XY\) model on the Nishimori line. We obtain the two regimes for the disorder average of the Gibbs correlation, as well as a distinction in twist response.
+
+Write \(\mathrm e(u)=\exp(2\pi i u)\) and let \(w_\beta(u)\) be the density proportional to \(\exp(\beta\cos(2\pi u))\) on \(\mathbb R/\mathbb Z\). On a finite square grid with free boundary or a square torus, give the oriented edges independent shifts \(\omega_e\) with this density, using one orientation per bond. With \((\nabla\sigma)_{uv}=\sigma_v-\sigma_u\), the spin law at this disorder has density proportional to
+\[
+                  \prod_e w_\beta(\omega_e-(\nabla\sigma)_e)
+\]
+relative to product uniform measure. Use \(C_{ab}(\omega)\) for the Gibbs expectation of \(\mathrm e(\sigma_b-\sigma_a)\), and write \(\overline C_{ab}=\mathbb E_\omega C_{ab}(\omega)\). On the torus of side \(n\) put \(h_e=1/n\) eastward and zero northward. Let \(Z_t(\omega)\) be the integral of the displayed product after replacing \(\omega\) by \(\omega-th\). The dimensionless averaged curvature in turns is
+\[
+             I_n(\beta)=-\mathbb E_\omega
+                    \left.\partial_t^2\log Z_t(\omega)\right|_{t=0}.
+\]
+
+\begin{corollary}\label{cor:nishimori}
+On the square tori and in the limit along free boxes exhausting \(\mathbb Z^2\), the real nonnegative \(\overline C_{ab}\) is nondecreasing in \(\beta\). The limit for free boxes exists. For every \(\epsilon>0\), at all sufficiently large \(\beta\) there are positive constants with
+\[
+ c_\epsilon(1+\operatorname{dist}(a,b))^{-\epsilon}
+ \le \overline C_{ab}
+ \le C_\beta(1+\operatorname{dist}(a,b))^{-c_\beta}.
+\]
+Also \(I_n(\beta)\) is nonnegative and nondecreasing in \(\beta\), with a strictly positive lower limit as \(n\to\infty\) for sufficiently large \(\beta\). For sufficiently small positive \(\beta\), the correlation is bounded above by \(C\exp(-c\operatorname{dist}(a,b))\) and \(I_n(\beta)\) by \(C\exp(-cn)\). The torus estimates hold for sufficiently large \(n\). These conclusions leave open whether the two criteria have the same sharp threshold.
+\end{corollary}
+
+\begin{proof}
+Take independent uniform phases \(\theta\) and observe \(Y=\nabla\theta+\omega+th\), omitting the twist for boxes. The density of \(Y\) on the torus is \(Z_t\). At \(t=0\) the conditional mean of \(\mathrm e(\theta_b-\theta_a)\) given \(Y\) is \(C_{ab}(Y)\). Changing spin variables gives
+\(C_{ab}(\omega+\nabla\theta)=\mathrm e(\theta_b-\theta_a)C_{ab}(\omega)\).
+Multiplying by the conjugate character and taking expectations yields
+\[
+           \overline C_{ab}=\mathbb E|C_{ab}(Y)|^2
+                          =\mathbb E_\omega|C_{ab}(\omega)|^2 .
+\]
+This squared projection norm increases when observations are added, giving convergence along free boxes by coupling all phases and noises on the infinite grid. It bounds below the squared correlation of any test of modulus at most one with the desired character. The noise variance in principal turns tends to zero as \(\beta\to\infty\). Apply Theorem~\ref{thm:sync} with exponent \(\epsilon/2\) and no deletions. For fixed sites in the plane, take a torus large enough that the open test's neighborhood, of radius at most a constant times \(1+\operatorname{dist}(a,b)\), embeds in the plane. The observation law there is identical. This gives the lower bound also in the free limit.
+
+For the upper bound shift each spin contour by \(i f_x/(2\pi)\), as in McBryan and Spencer \cite{MS}. Periodicity cancels the end segments. Taking absolute values gives, at every disorder,
+\[
+       |C_{ab}(\omega)|\le
+       \exp\left(f_a-f_b+\beta\sum_e(\cosh((\nabla f)_e)-1)\right).
+\]
+With \(d=\operatorname{dist}(a,b)\) and
+\(f_x=\lambda\log(1+\min\{d,\operatorname{dist}(a,x)\})\),
+there are \(O(j+1)\) edges crossing the \(j\)-th sup-distance shell, each with difference at most \(\lambda/(j+1)\). For \(0<\lambda\le1\) the sum is at most \(C\lambda^2\log(1+d)\). Taking \(\lambda\) sufficiently small at fixed \(\beta\) proves the upper power.
+
+The curvature observable is invariant under adding a gradient to \(\omega\), so its expectation may equally be taken under \(Z_0\). Differentiating the normalization \(\int Z_t=1\) twice gives
+\[
+           I_n(\beta)=\int \frac{(\partial_t Z_t|_{t=0})^2}{Z_0}.
+\]
+The winding test of Theorem~\ref{thm:sync} has expectation \(\mathrm e(t)\) times its initial expectation of modulus at least \(1/2\). The derivative of that expectation at zero has modulus at most \(\sqrt{I_n(\beta)}\) by Cauchy--Schwarz. Hence \(I_n(\beta)\ge\pi^2\) in turns.
+
+For monotonicity take \(0\le\beta_1<\beta_2\). Start planar Brownian motion with generator \(\Delta/2\) at \((\beta_1,0)\) and stop it at the first exit time \(\tau\) from the disk of radius \(\beta_2\). Write \(\phi\) for the exit angle in turns. For each unit vector of angle \(u\), optional stopping of its exponential martingale, bounded up to exit, gives
+\[
+     \exp(\beta_1\cos(2\pi u))
+       =\mathbb E\big[e^{-\tau/2}\exp(\beta_2\cos(2\pi(u-\phi)))\big].
+\]
+Integrating in \(u\) and normalizing shows that \(w_{\beta_1}\) is the convolution of \(w_{\beta_2}\) with the exit-angle law tilted by \(e^{-\tau/2}\). Thus each lower-\(\beta\) experiment is obtained by adding independent noise to the higher-\(\beta\) data. The conditional spin mean and the score \(\partial_t\log Z_t|_{t=0}\) for the new experiment are conditional expectations of their former values given the new data, the latter by differentiation under the convolution. Their squared norms cannot increase.
+
+Finally for small \(\beta>0\) write \(w_\beta=(1-4\beta)+4\beta g_\beta\). The density \(g_\beta\) is bounded below by \(1/2\) since \(w_\beta\ge e^{-2\beta}\), and its first derivative is uniformly bounded. Reveal which edges use \(g_\beta\), independently with probability \(4\beta\). The remaining observations are uniform. With these extra data the conditional spin mean vanishes unless the two sites are connected by revealed active edges, by independent rotations of components. A path count bounds that probability by \(\sum_{j\ge d}(16\beta)^j\). The score with the extra data vanishes unless an active cycle winds horizontally, since otherwise \(h\) is a gradient on the active graph. A nonzero period requires a simple cycle of length at least \(n\), of probability at most \(n^2\sum_{j\ge n}(16\beta)^j\) by the union bound. The score is bounded in modulus by \(Cn\) by differentiating the active product inside the spin integral. Revealing the active edges only increases both squared norms. This proves the exponential bounds.
+\end{proof}
+
+\section*{Acknowledgments}
+This work was done overwhelmingly by AI models, under author's supervision and/or steer, variously using Anthropic's Claude, OpenAI's ChatGPT and Google's Gemini. The author stands behind every result in this paper and assumes full responsibility for its correctness.
+
+\begin{thebibliography}{BH3D}
+\bibitem[AL]{AL} P.~M. Aronow and P. Lopatto,
+\emph{Superfluid stiffness and nonclassical rotational inertia of the dilute
+hard-sphere Bose gas}, \href{https://hexagonmath.org/2610.00450v1}{Hexagon 2610.00450v1} (2026).
+\bibitem[B]{Berez} V.~L. Berezinskii, Destruction of long-range order in
+one-dimensional and two-dimensional systems having a continuous symmetry
+group. I. Classical systems, Sov. Phys. JETP \textbf{32} (1971), 493--500.
+\bibitem[DU]{DU} OpenAI,
+\href{https://github.com/openai/math/tree/main/preprints/A-density-uniform-condensate-bound-for-dilute-Bose-gases-September-27-2026}{\emph{A density-uniform condensate bound for dilute Bose gases}},
+September 27, 2026.
+\bibitem[GS]{GS} C. Garban and T. Spencer,
+\emph{Continuous symmetry breaking along the Nishimori line},
+\href{https://arxiv.org/abs/2109.01617}{arXiv:2109.01617}.
+\bibitem[KT]{KT} J.~M. Kosterlitz and D.~J. Thouless, Ordering, metastability
+and phase transitions in two-dimensional systems, J. Phys. C
+\textbf{6} (1973), 1181--1203.
+\bibitem[MS]{MS} O.~A. McBryan and T. Spencer, On the decay of correlations
+in SO($n$)-symmetric ferromagnets, Comm. Math. Phys. \textbf{53} (1977), 299--302.
+\bibitem[PC]{PC} E.~L. Pollock and D.~M. Ceperley, Path-integral computation
+of superfluid densities, Phys. Rev. B \textbf{36} (1987), 8343--8352.
+\bibitem[Price]{Price} L. Price, \emph{The canonical condensate fraction in
+the dilute Bose gas}, \href{https://hexagonmath.org/2612.00856v1}{Hexagon 2612.00856v1} (2026).
+\bibitem[SU]{SU} R. Seiringer and D. Ueltschi,
+\emph{Rigorous upper bound on the critical temperature of dilute Bose gases},
+\href{https://arxiv.org/abs/0904.0050}{arXiv:0904.0050}.
+\bibitem[3D]{Three} D. Goel, \emph{Dilute three-dimensional Bose gases become
+superfluid at the ideal-gas condensation temperature, to leading order},
+\href{https://hexagonmath.org/2612.04103v1}{Hexagon 2612.04103v1} (2026).
+\bibitem[BH3D]{GoelBH} D. Goel, \emph{Bose--Einstein condensation proved in the
+3D Bose--Hubbard model at low filling and temperature for every on-site repulsion},
+\href{https://hexagonmath.org/2612.04104}{Hexagon 2612.04104} (2026).
+\bibitem[NK]{GoelNK} D. Goel, \emph{The Nelson--Kosterlitz (1977) universal jump
+equals $2/\pi$ in two-dimensional $XY$ and Villain models},
+\href{https://hexagonmath.org/2612.02327}{Hexagon 2612.02327} (2026).
+\end{thebibliography}
+\end{document}
