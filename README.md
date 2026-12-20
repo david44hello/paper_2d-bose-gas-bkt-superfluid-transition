@@ -32,6 +32,7 @@ We prove a Berezinskii-Kosterlitz-Thouless transition in the sense of distinct s
 Independent RFC 3161 and OpenTimestamps (Bitcoin blockchain) cryptographic timestamp proofs for each public release:
 
 - **`v1`** — [`timestamps/v1/TIMESTAMP_PROOF.md`](timestamps/v1/TIMESTAMP_PROOF.md) | RFC 3161 (DigiCert): `2026-12-20 01:46:57 UTC` (verified) | Bitcoin (OpenTimestamps): **Confirmed in Bitcoin block #980863** (`2026-12-20 02:14:23 UTC`)
+- **`v2`** — [`timestamps/v2/TIMESTAMP_PROOF.md`](timestamps/v2/TIMESTAMP_PROOF.md) | RFC 3161 (DigiCert): `2026-12-20 11:52:24 UTC` (verified) | Bitcoin (OpenTimestamps): Pending Bitcoin confirmation (submitted `2026-12-20 11:52 UTC`)
 
 The tag-time `SHA256SUMS` manifest certified by each proof is preserved verbatim at its release tag.
 
