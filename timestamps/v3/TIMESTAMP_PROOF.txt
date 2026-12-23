@@ -11,7 +11,7 @@ Timestamp Status at a Glance
 - Proof Package Generated: 2026-12-23 12:30:49 UTC
 - Manifest (SHA256SUMS.txt) SHA-256: 192a4a948143918a02c269a69ed7317a63d54e1e9e9deab3899f09194897ce78
 - RFC 3161 Trusted Timestamp (Instant UTC): VERIFIED — 2026-12-23 12:30:48 UTC (signed by DigiCert, serial 0xCD8B8B8431325B48D568F4410CF5A913; verified locally with OpenSSL against system CA root bundle)
-- OpenTimestamps (Bitcoin Blockchain): Pending Bitcoin confirmation — submitted 2026-12-23 12:30 UTC (4 public Bitcoin calendar(s) committed; Bitcoin block inclusion typically completes in 1–2 hours; not yet Bitcoin-confirmed)
+- OpenTimestamps (Bitcoin Blockchain): Confirmed in Bitcoin block #981310 at 2026-12-23 13:40:58 UTC (block hash 00000000000000000001fe1082397c799ddb6e8ba04a8bb286c18b8d3b74e639; cryptographically verified merkle root)
 
 Certified Files & Exact SHA-256 Fingerprints
 --------------------------------------------
@@ -23,8 +23,8 @@ Cryptographic Proof Files in This Folder
 ----------------------------------------
 - RFC 3161 (.tsr): SHA256SUMS.txt.tsr certifies SHA256SUMS.txt (SHA-256 192a4a948143918a02c269a69ed7317a63d54e1e9e9deab3899f09194897ce78) at 2026-12-23 12:30:48 UTC via DigiCert (http://timestamp.digicert.com), status: VERIFIED.
 - RFC 3161 (.tsr): 2d_bose_gas_bkt_superfluid_transition_v3.pdf.tsr certifies 2d_bose_gas_bkt_superfluid_transition_v3.pdf (SHA-256 2af18eb0e1cb56ae43daaf9d47331f81cb3edede2aadc7d5071e3311ee38ae91) at 2026-12-23 12:30:48 UTC via DigiCert (http://timestamp.digicert.com), status: VERIFIED.
-- OpenTimestamps (.ots): SHA256SUMS.txt.ots certifies SHA256SUMS.txt (SHA-256 192a4a948143918a02c269a69ed7317a63d54e1e9e9deab3899f09194897ce78) — Pending Bitcoin confirmation — submitted 2026-12-23 12:30 UTC (calendars: https://alice.btc.calendar.opentimestamps.org, https://bob.btc.calendar.opentimestamps.org, https://btc.calendar.catallaxy.com, https://finney.calendar.eternitywall.com).
-- OpenTimestamps (.ots): 2d_bose_gas_bkt_superfluid_transition_v3.pdf.ots certifies 2d_bose_gas_bkt_superfluid_transition_v3.pdf (SHA-256 2af18eb0e1cb56ae43daaf9d47331f81cb3edede2aadc7d5071e3311ee38ae91) — Pending Bitcoin confirmation — submitted 2026-12-23 12:30 UTC (calendars: https://alice.btc.calendar.opentimestamps.org, https://bob.btc.calendar.opentimestamps.org, https://btc.calendar.catallaxy.com, https://finney.calendar.eternitywall.com).
+- OpenTimestamps (.ots): SHA256SUMS.txt.ots certifies SHA256SUMS.txt (SHA-256 192a4a948143918a02c269a69ed7317a63d54e1e9e9deab3899f09194897ce78) — Confirmed in Bitcoin block #981310 at 2026-12-23 13:40:58 UTC (block 00000000000000000001fe1082397c799ddb6e8ba04a8bb286c18b8d3b74e639).
+- OpenTimestamps (.ots): 2d_bose_gas_bkt_superfluid_transition_v3.pdf.ots certifies 2d_bose_gas_bkt_superfluid_transition_v3.pdf (SHA-256 2af18eb0e1cb56ae43daaf9d47331f81cb3edede2aadc7d5071e3311ee38ae91) — Confirmed in Bitcoin block #981310 at 2026-12-23 13:40:58 UTC (block 00000000000000000001fe1082397c799ddb6e8ba04a8bb286c18b8d3b74e639).
 
 Public Links & Third-Party Web Archives
 ---------------------------------------
