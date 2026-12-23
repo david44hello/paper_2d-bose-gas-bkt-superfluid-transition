@@ -1,57 +1,75 @@
 # What to read in this Lean 4 formalization
 
-This guide explains the structure of the Lean 4 formalization of *Berezinskii–Kosterlitz–Thouless Superfluid Transition Proven for Dilute 2D Continuum Bose Gases*, which five core estimates are proved unconditionally from Mathlib, and which continuum, probabilistic, or cited inputs enter as explicit conditional hypotheses for the 19 paper-numbered targets.
+The main results of *Berezinskii-Kosterlitz-Thouless Superfluid Transition Proven for Dilute 2D Continuum Bose Gases* are proved here from Mathlib alone. None of the statements below has a hypothesis that stands for a result of the paper or of the literature. Every proof uses only the three standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
-## Scope and qualifications
+## The main results
 
-- **Positive temperature and dilute density:** Theorem 1.1(a) (`BoseGas2D.gas_low_temp_phase`) establishes a strictly positive superfluid fraction lower bound `c T / ρ` (with `c = 1 / (16 π²)` independent of `ρ, T, N, L`) and pointwise two-sided inverse-power correlation bounds for each fixed sufficiently small density `ρ` and each fixed positive temperature `0 < T ≤ ρ / (ℓ log ℓ)`. It makes no claim about the limit `T ↓ 0`.
-- **Strengthened high-temperature regime:** Theorem 1.1(b) (`BoseGas2D.gas_high_temp_phase`) and Proposition 9.1 (`BoseGas2D.gas_high_temp_ratio`) establish exponential decay of canonical partition function ratios `Z_{N-k}/Z_N` (`1 ≤ k ≤ N`), superfluid stiffness, and spatial correlations for `T ≥ 4πρ / (log ℓ - log log ℓ - C_*)` (including equality) with `log ℓ - log log ℓ - C_* > 1`.
-- **Qualitative transition only:** `BoseGas2D.gas_endpoint_bounds` proves `0 < ρ / (ℓ log ℓ) ≤ T_-(ρ) ≤ T_+(ρ) ≤ 4πρ / (log ℓ - log log ℓ - C_*)` (with arbitrary positive lower and upper exponents allowed in the definition of `T_-(ρ)`) and `limsup_{ρ ↓ 0} T_+(ρ) log ℓ / (4πρ) ≤ 1`. It makes no claim of an exact critical temperature, equality of endpoints, exact decay exponents, or a universal jump. The prose remarks following Theorem 1.1 on `o(N)` constant-orbital occupancy and divergence of the correlation integral are not separately formalized.
-- **Disorder average:** Corollary 10.1 (`BoseGas2D.nishimori_monotone_and_limit`, `nishimori_low_temp_bounds`, `nishimori_high_temp_bounds`) treats the disorder average `C̄_{ab}` (on tori and in the centered free-box limit `[-L, L]^2` for `β ≥ 0`) and torus averaged curvature `I_n(β)` of the planar `XY` model on the Nishimori line, motivated by Garban and Spencer (arXiv:2109.01617, Question 2). Comparison with non-centered exhaustions by inclusion sits outside the formal signature.
-- **No custom axioms:** Every declaration depends only on Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`). Continuum quantum many-body, Brownian path-integral, measure-theoretic, and cited analytic inputs enter solely as explicit structure hypotheses (`PROVED GIVEN`).
+| Paper | Lean | File |
+|---|---|---|
+| Theorem 1.1, both parts | `BoseGas2D.Gas.two_phases` | `BoseGas2D/Gas/Transition.lean` |
+| the endpoints T₋ and T₊ after Theorem 1.1 | `BoseGas2D.Gas.endpoint_bounds` | `BoseGas2D/Gas/Transition.lean` |
+| "o(N) particles in the constant orbital" after Theorem 1.1, for the temperatures of part (a) | `BoseGas2D.Gas.constant_orbital` | `BoseGas2D/Gas/ConstantOrbital.lean` |
+| Theorem 2.1 | `BoseGas2D.Planar.planar_synchronization` | `BoseGas2D/Planar/Synchronization.lean` |
+| Proposition 6.1 | `BoseGas2D.Planar.exists_current_bounds` | `BoseGas2D/Planar/Currents.lean` |
+| Corollary 10.1 | `BoseGas2D.Planar.nishimori_line` | `BoseGas2D/Planar/Nishimori.lean` |
 
-## Unconditional core theorems (5 rows, 3 standard axioms alone)
+To check what is claimed, read these statements and `BoseGas2D/Definitions.lean`, which contains every definition they use (about 390 lines, Mathlib is the only import), except those of Proposition 6.1. These are at the top of `BoseGas2D/Planar/Currents.lean`. `../comparator/Challenge.lean` has the same definitions and the four statements that are compared, in one file.
 
-1. `BoseGas2D.mask_cost_tail` (Section 4.1, eq. (4.1)): monomial mask-cost dominance and disjoint-class exponential tail inequality `P(∑ b_i > z M) ≤ min(a / z, K exp(-z M / (2 K)))`.
-2. `BoseGas2D.canonical_renewal_decay` (Section 9.3): exponential decay `Z_{j₀} / Z_{j₀ + i} ≤ C exp(-c i)` with uniform constants `C, c > 0` depending only on `(K_*, δ, a₁_min)`, independent of `N, a, Z`.
-3. `BoseGas2D.gaussian_chain_exponential_decay` (Section 9.4): AM–GM and geometric chain sum bound `∑_{k=1}^N exp(-μ k) exp(-x² / (4 k β)) ≤ (1 / (1 - exp(-μ / 2))) exp(-x √(μ / (2 β)))`.
-4. `BoseGas2D.cell_avg_to_pointwise_power` (Section 9.2): spatial-conjugation parameter optimization with logarithmic prefactor `(1 + K₀ log(1+d))` and discarded sector cutoff yielding pointwise inverse-power decay.
-5. `BoseGas2D.mcbryan_spencer_shell_sum` (Section 10): McBryan–Spencer shell sum bound `∑_{j=0}^{d-1} (j + 1)(cosh(λ / (j + 1)) - 1) ≤ (cosh 1 - 1) λ² (1 + log(1 + d))`.
+## How the gas is defined
 
-## Explicit analytic interfaces and residual premises (19 conditional rows)
+- The interaction is a measurable radial function `v` with values in `[0, ∞]`, of finite range and nonzero on a set of positive area. A hard disk is allowed. The Lean function is Borel measurable. A Lebesgue measurable interaction agrees with a Borel function outside a set of area zero, and this gives the same gas.
+- For the truncated interaction `min(v, m)` the kernel of `exp(-t H)` on the plane is the sum of its Dyson series. The kernel for `v` is the infimum over `m`. The kernel on the torus sums over the lifts of the end points, and the twist gives a phase.
+- That these formulas give the kernel of the operator `exp(-t H_N(θ))` is standard background. Lean takes them as the definition and does not construct the operator.
+- The partition function is the trace over the symmetric space, written as a sum over permutations. The superfluid fraction is the second derivative of `-T log Z_N(θ)` at `θ = 0`, times `L²/(2N)`. Lean takes the real part of `Z_N(θ)`, which is real by symmetry. The one-particle density matrix is normalized to trace `N` where the partition function is positive.
+- The abstract speaks of temperatures above `4πρ/log log(1/ρ)` by a fixed relative margin. That statement follows from the last part of `endpoint_bounds`.
+- The estimates hold for all samples with `L ≥ L₀` and `|N/L² - ρ| ≤ δ`. `L₀` and `δ` may depend on `v`, `ρ` and `T`. This includes every sequence with `N/L² → ρ`, `L → ∞`.
 
-- `LocalCorrectionInput`, `ScaleIterationInput`, `ShellProductInput`, `SyncModel` (`BoseGas2D/Defs/Sync.lean`):
-  - `local_correction_step` (Lemma 3.1) deduces the update identity `v⁺ = dE⁺ - k⁺`, vote probability bound, next-scale error-cost bound (3.1), and clean-region vanishing from its local-error decomposition; construction of `c, J`, oddness, disjoint mask regions, transport support, and conditional-probability measurability remain external.
-  - `scale_iteration` (Lemma 4.1) proves the multiscale induction `A_j^* ≤ ε r_j^{-H}` and uniform noise cost bound from the one-step mask-cost and transport variance recursions.
-  - `shell_product_bound` (Lemma 5.1) proves the shell-product induction with threshold `δ₀` depending only on `K` and `t₀` (uniform over all horizons `m₀`) from the Section 5.2 word-expansion defect bound (with explicit integer division); the underlying word-expansion probability factorization sits in `ShellProductInput`.
-  - `sync_winding_test` and `sync_open_test` (Theorem 2.1) enforce Borel measurability (`SyncTest.measurable_eval`), periodicity modulo `1`, modulus `≤ 1`, and universal quantification over deletion-dominated `MaskLaw` instances; continuous noise laws, conditional independence, and explicit test construction sit in `SyncModel`.
-- `MeasurementModel` (`BoseGas2D/Defs/Measurement.lean`):
-  - `measurement_current_bounds` (Proposition 6.1) deduces a single simultaneous `(M, p, c, n₀)` (`1 ≤ M`, `0 < p < 1/2`, variance `≥ 1 / (4π²)`) across all `MaskLaw` instances from `SyncModel` and the Section 6 Fourier-character and score bounds.
-- `GasEnergyInput`, `GasCountsInput`, `GasVisitsInput`, `GasReserveInput`, `GasReadoutInput`, `GasCutoffInput`, `GasHotRenewalInput`, `GasMainInput` (`BoseGas2D/Defs/GasModel.lean`):
-  - `RepulsivePotential` records three positive parameters; the physical potential, torus metric, and canonical observables are interpreted from the paper.
-  - `gas_energy_bounds` (Proposition 7.1) proves the uniform low-temperature increment `≤ (2 C_ins + 2) u`, lower increment `F_{N+k} ≥ F_N + c u k`, and uniform kinetic bound `≤ 2(2 C_ins + 2 + 4 C_ent) u N` from the variational insertion bound (7.1), energy floor, monotonicity of `F_j / j`, and entropy bound (7.3).
-  - `gas_counts_bounds` (Lemma 7.2) derives the exponential moment by MVT integration on `[0, 1/2]` and the lower/upper cell-count tails from the shortage differential inequality on `[0, 1]`, while taking the `j ≤ N` mean bound and isolation tilt tail as inputs (adapting the 3D coloring/tilt method of OpenAI, *A density-uniform condensate bound for dilute Bose gases*, Sept. 27, 2026, Lemma 4.1).
-  - `gas_visits_bound` (Lemma 7.3) deduces the `q^l` simultaneous failure bound at a fixed tilt `λ ≥ 1` chosen before `B` and dilution (adapting the 3D colored trace comparison of OpenAI, Sept. 27, 2026, Section 6 & Lemma 6.2).
-  - `gas_reserve_pairs` (Lemma 7.4) deduces the uniform surviving pair fraction `(b_- / 4) m` via Markov while taking the bad-set bound and obstacle-removal monotonicity as inputs; tube-return geometry sits outside the record.
-  - `gas_readout` (Proposition 8.1) proves the four-cause `p^k` deletion bound, the Section 8.5 winding conditioning chain (citing D. Goel, Hexagon 2612.04103v1, Lemma 4.1), and the uniform `1 / (32 J_*)` density-matrix readout from the Hellinger overlap (rendered eqs. (8.4)–(8.5); citing L. Price, Hexagon 2612.00856v1, Section 9 & (70)) and the `(1 - p)(1 - 2^{-M}) ≥ 1/4` retention factor covering `a = b` and `a ≠ b`. Inside `GasReadoutInput`, `maskLaw` is carried as a field rather than equationally derived from the scalar thinning probabilities; `GasMainInput.hlow_bridge` separately connects the low-temperature theorem to `MeasurementModel` on a common `MaskLaw`.
-  - `gas_cutoff_removal` (Lemma 8.2) proves fixed-volume passage of uniform closed-interval bounds for `f_s` and `γ` and strict positivity `Z_lim > 0` from scalar convergence and the disjoint-ball floor; general Gibbs-operator and winding-moment convergence sit outside `GasCutoffInput`.
-  - `gas_high_temp_ratio` (Proposition 9.1) proves the strengthened canonical high-temperature ratio bound (including equality at `4πρ / (log ℓ - log log ℓ - C_*)` and `k = N`) by combining the harmonic-sum/loss cancellation with unconditional `canonical_renewal_decay` from the dilute-window planar cycle-insertion inequality (rendered eq. (9.7); adapted 2D planar renewal distinct from the 3D fixed-margin estimate in L. Price, Hexagon 2612.00856v1, Proposition 3).
-  - `gas_low_temp_phase` and `gas_high_temp_phase` (Theorem 1.1(a)–(b)) assemble the low-temperature phase from `measurement_current_bounds`, Pollock–Ceperley (`Phys. Rev. B 36`, 1987), `hlow_bridge`, cell rounding, and `cell_avg_to_pointwise_power`, and assemble the high-temperature phase from `gas_high_temp_ratio` and `gaussian_chain_exponential_decay` (absorbing `L^4` into half the remaining rate after half is spent on torus images).
-- `NishimoriModel` (`BoseGas2D/Defs/Nishimori.lean`):
-  - `nishimori_monotone_and_limit`, `nishimori_low_temp_bounds`, and `nishimori_high_temp_bounds` (Corollary 10.1) deduce nonnegativity and `β`-monotonicity (`β ≥ 0`) from squared `L²` projection/score norms and Brownian exit-angle contraction, deduce the centered free-box limit and exact-displacement/sup-distance/ball-containment lower power from `sync_open_test`, deduce the upper power from the Section 10 disordered contour-shift inequality (following the contour-shift method of O. A. McBryan and T. Spencer, *Comm. Math. Phys.* 53, 1977), deduce `I_n(β) ≥ π²` from `sync_winding_test` and the Fisher-information identity, and deduce high-temperature exponential decay from the active-edge percolation decomposition.
+## Series, limits and derivatives
 
-## Verification summary
+Lean gives a series that does not converge the sum 0, and a function without a derivative the derivative 0. No statement here holds for such a reason. The library proves for `t > 0`:
 
-All 24 mapped declarations (5 unconditional core estimates and 19 conditional paper-numbered targets) were verified on Lean `v4.35.0` (`eb6cafb7290e8bd5f2937522d8d804f58f02bafc`) with Mathlib `v4.35.0` (`56a005855ea17e0b0958f73ec801ae140b0a1679`):
+- `tendsto_gridKernel` (`Gas/Trotter.lean`): for a bounded measurable potential the sum of the Dyson series is the limit of the Trotter products.
+- `Limit.tendsto_boundedKernel` and `Limit.isDominated_planeKernel` (`Gas/GasLimitKernels.lean`): the kernels for `min(v, m)` converge to the kernel for `v`, which lies between 0 and the free heat kernel.
+- `Limit.partitionFunction_zero` and `Limit.densityMatrix_eq` (`Gas/GasLimitPartition.lean`): the partition function without twist and the density matrix are real, given by sums over the lifts. These converge by `Limit.IsFrame.summable_moments` (`Gas/GasLimitTrace.lean`).
+- `Limit.superfluidFraction_eq` (same file): where the partition function is positive, the superfluid fraction is `L² T/(2N)` times the mean square of the horizontal winding number. The proof shows that the second derivative exists.
+- `isNoise_vonMises` (`Planar/VonMises.lean`): the weight of the planar model is a positive, twice continuously differentiable probability density.
 
-- **Clean build and axiom audit (`./scripts/check.sh` from empty):** exit `0` in `43.15 s`, peak RSS `2.79 GB` (`2,794,916 KB`), `2,351` Lake jobs, clean working tree. All 24 declarations in `CLAIM_MAP.tsv` and `PrintAxioms.lean` depend only on `propext`, `Classical.choice`, and `Quot.sound` (zero custom axioms, zero `sorry`).
-- **Module declaration inventory:** 14/14 library modules built in `module` mode (`isModule = true`, zero missing `.olean`/`.olean.server`/`.olean.private` parts), totaling 821 safe constants and 0 `unsafe`/`partial` helpers.
-- **Native kernel replay:** both `leanchecker` and `leanchecker-paranoid` passed on all 14 modules (exit `0`).
-- **`lake comparator` (minimal mode against `comparator/Challenge.lean` and `comparator/comparator.json`):**
-  - Standard mode (Lean default kernel + bundled `nanoda`): passed (`Your solution is okay!`).
-  - `--paranoid` mode (Lean default kernel, Lean paranoid kernel, `lean4lean` over 27,677 declarations, `con-leche --verified` over 27,680 declarations, `con-ron --verified` over 27,680 declarations, and bundled `nanoda`): passed (`Your solution is okay!`).
-  - Standalone `nanoda 0.4.32` run (Lean default kernel + standalone `nanoda 0.4.32`): passed (`Your solution is okay!`).
-  - Counting modes separately from implementations (bundled `nanoda` and standalone `nanoda 0.4.32` are two runs of one implementation): all seven export-checker runs and both native kernel replay runs passed.
-- **Source hygiene:** 15/15 Lean source files passed source-requirement inspection with 0 errors.
+The two parts of Theorem 1.1 also state that the partition function without twist is positive.
+
+## Differences from the text of the paper
+
+The statements are those of the paper. The Lean proofs take other routes in several places, so that no cited theorem is needed.
+
+- Paths are looked at on a finite time grid, with bounds that do not depend on the grid. There is no Brownian motion.
+- The free energy is compared with sums over trial functions (Peierls) and with a chessboard estimate that uses the Cauchy-Schwarz inequality only. There are no entropy inequalities and no exterior powers.
+- The lower bound for the free energy of added particles comes from removing a suitable number of particles from one block, not from strong subadditivity. It counts several particles at once.
+- In the extraction of the independent choices the arms that survive are a greatest good set. This replaces the freezing rounds.
+- The upper power bound uses a gas in which particles can wait in an additional state without interaction.
+
+In Theorem 2.1 an edge belongs to a ball if its starting point does. This changes the constant `C` only. In Corollary 10.1 the infinite-volume limit is taken along all finite parts of `ℤ²`.
+
+## Where the steps of the proof are
+
+The steps of Sections 3 to 5 and 7 to 9 have their own form in Lean. These are the places to look at first.
+
+| Paper | Lean file | What stands there |
+|---|---|---|
+| Lemma 3.1 | `Planar/Step.lean`, `Planar/StepBound.lean` | one step of local correction and its bound |
+| Lemma 4.1 | `Planar/Iteration.lean`, `Planar/Iterate.lean` | iteration over the scales |
+| Lemma 5.1 | `Planar/Shells.lean` | product over the shells, in the form that the proof needs |
+| Proposition 7.1 | `Gas/Insertion.lean`, `Gas/FieldBound.lean`, `Gas/Removal.lean` | bounds for one more particle, for an attractive field, for the removal of particles |
+| Lemma 7.2 | `Gas/Shortage.lean`, `Gas/Counts.lean`, `Gas/Isolation.lean` | too few or too many particles in a set of boxes, close pairs |
+| Lemma 7.3 | `Gas/RareArms.lean`, `Gas/Visits.lean`, `Gas/EnvironmentVisits.lean` | rare paths, visits to prescribed boxes |
+| Lemma 7.4 | `Gas/Reserve.lean`, `Gas/Environment.lean`, `Gas/FlagProbability.lean` | many good paths near most boxes |
+| Proposition 8.1 | `Gas/ArmExpansion.lean`, `Gas/Survive.lean`, `Gas/Choice.lean`, `Gas/Piece.lean`, `Gas/Extraction.lean`, `Gas/Cut.lean`, `Gas/GridLower.lean` | independent choices at a cut and the two lower bounds |
+| Lemma 8.2 | `Gas/GasLimitKernels.lean`, `Gas/GasLimitPartition.lean`, `Gas/LimitLower.lean` | from the time grid and the truncated interaction to the gas |
+| Section 9, upper power bound | `Gas/WaitLower.lean`, `Gas/WaitUpper.lean`, `Gas/TiltLimit.lean`, `Gas/TiltPrice.lean`, `Gas/GridUpper.lean` | the gas with a waiting state |
+| Proposition 9.1 | `Gas/Renewal.lean`, `Gas/LoopBounds.lean`, `Gas/GridGas.lean`, `Gas/HighTemperature.lean` | the high-temperature side |
+
+## How to check
+
+`./scripts/check.sh` builds the library from the sources, scans them, and prints the axioms of the mapped declarations.
+
+Written with the help of AI.
 
 Copyright (C) Dave Goel 2026–now. Licensed under the Apache License 2.0. See [LICENSE](../LICENSE).

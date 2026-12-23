@@ -2,19 +2,25 @@
 
 The paper's link is on the [front page of this repository](https://github.com/david44hello/paper_2d-bose-gas-bkt-superfluid-transition).
 
-This folder formalizes 5 unconditional core mathematical estimates in Lean 4 from Lean's three standard axioms alone (`propext`, `Classical.choice`, `Quot.sound`) and 19 conditional theorems, propositions, lemmas, and corollaries of the paper from those three standard axioms together with explicit interfaces for continuum quantum many-body, Brownian path-integral, continuous noise-law, and cited analytic inputs outside Mathlib.
+This folder proves the main results of the paper in Lean 4 from Mathlib alone:
 
-For theorem-by-theorem coverage, assumptions, and proof architecture, see [WHAT_TO_READ.md](WHAT_TO_READ.md).
+- Theorem 1.1, both parts, and the bounds for the endpoints T₋ and T₊ of the two phases,
+- Theorem 2.1, two-dimensional synchronization,
+- Corollary 10.1, the planar XY model on the Nishimori line.
+
+None of these theorems assumes a step of the paper or a result from the literature. The proofs use only Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+[WHAT_TO_READ.md](WHAT_TO_READ.md) says where the statements and definitions are, how the gas is defined, and where the Lean proof takes another route than the text.
 
 ## How to verify
 
-Install Lean 4 (`elan`) and run from this folder:
+Install [elan](https://github.com/leanprover/elan), which selects the Lean version of `lean-toolchain`. Then run in this folder:
 
 ```bash
 ./scripts/check.sh
 ```
 
-Expected final output:
+Expected last line:
 
 ```text
 PASS Build, source scan and mapped declaration audit.

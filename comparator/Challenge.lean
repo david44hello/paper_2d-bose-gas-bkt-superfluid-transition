@@ -1,337 +1,541 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import BoseGas2D.Defs.Discrete
-public import BoseGas2D.Defs.Sync
-public import BoseGas2D.Defs.Measurement
-public import BoseGas2D.Defs.GasModel
-public import BoseGas2D.Defs.Nishimori
+public import Mathlib
+
+/-!
+# Berezinskii-Kosterlitz-Thouless Superfluid Transition Proven for Dilute 2D Continuum Bose Gases
+
+The definitions and the statements of the main results, with Mathlib as the only import.
+
+* Theorem 1.1, both parts, and the endpoints of the two phases: `Gas.two_phases`, `Gas.endpoint_bounds`.
+* Theorem 2.1, two-dimensional synchronization: `Planar.planar_synchronization`.
+* Corollary 10.1, the planar XY model on the Nishimori line: `Planar.nishimori_line`.
+
+None of the four statements has a hypothesis that stands for a result of the paper or of the literature.
+-/
 
 @[expose] public section
 noncomputable section
 
-namespace BoseGas2D
+/-!
+# Phase observations on the square torus
+
+The objects of Theorem 2.1: the torus `(ℤ/nℤ)²` with edges oriented east and north, gradients,
+the sup distance, random erasure masks, and symmetric errors on the edges that are independent given the
+mask.
+All phases are measured in turns, so they live in `ℝ/ℤ`.
+-/
+
+section
+
+open MeasureTheory
+
+namespace BoseGas2D.Planar
+
+/-- The two positive coordinate directions. -/
+inductive Dir : Type
+  | east
+  | north
+  deriving DecidableEq
+
+instance : Fintype Dir where
+  elems := {.east, .north}
+  complete x := by cases x <;> simp
+
+/-- Vertices of the square torus. A face is named by its south-west corner. -/
+abbrev Vertex (n : ℕ) : Type := ZMod n × ZMod n
+
+/-- An edge is given by its starting point and its direction. -/
+abbrev Edge (n : ℕ) : Type := Vertex n × Dir
+
+variable {n : ℕ}
+
+/-- The end point of an edge. -/
+def target (e : Edge n) : Vertex n :=
+  match e.2 with
+  | .east => (e.1.1 + 1, e.1.2)
+  | .north => (e.1.1, e.1.2 + 1)
+
+/-- The gradient `θ_v - θ_u` on an edge `(u,v)`. -/
+def grad {A : Type*} [AddCommGroup A] (θ : Vertex n → A) (e : Edge n) : A :=
+  θ (target e) - θ e.1
+
+/-- The field `h`: `1/n` on eastward edges and zero on northward edges. -/
+def twist (n : ℕ) (e : Edge n) : ℝ :=
+  match e.2 with
+  | .east => 1 / (n : ℝ)
+  | .north => 0
+
+/-- The sup distance on the torus. -/
+def supDist (x y : Vertex n) : ℕ :=
+  max (x.1 - y.1).valMinAbs.natAbs (x.2 - y.2).valMinAbs.natAbs
+
+/-- The function `e(s) = exp(2πis)` on phases measured in turns. -/
+def eTurn (s : UnitAddCircle) : ℂ := (AddCircle.toCircle s : ℂ)
+
+/-- A mask marks the erased edges by `true`. -/
+abbrev Mask (n : ℕ) : Type := Edge n → Bool
+
+/-- Condition (2.1): a prescribed set `S` of edges is erased with probability at most `p^|S|`.
+The entries of the mask need not be independent. -/
+def ErasureBound (p : ℝ) (μ : Measure (Mask n)) : Prop :=
+  ∀ S : Finset (Edge n), μ.real {m | ∀ e ∈ S, m e = true} ≤ p ^ S.card
+
+/-- The laws `ν e b` of the error on the edge `e` with mask entry `b`: symmetric, with a density,
+carried by `[-1/2,1/2]`, and with second moment at most `σ²` on edges that are not erased. -/
+structure ErrorLaw (σ : ℝ) (ν : Edge n → Bool → Measure ℝ) : Prop where
+  prob : ∀ e b, IsProbabilityMeasure (ν e b)
+  density : ∀ e b, ν e b ≪ volume
+  support : ∀ e b, ν e b (Set.Icc (-1 / 2) (1 / 2))ᶜ = 0
+  symm : ∀ e b, (ν e b).map (fun s => -s) = ν e b
+  second_moment : ∀ e, ∫ s, s ^ 2 ∂(ν e false) ≤ σ ^ 2
+
+/-- Given the mask, the errors on the edges are independent. -/
+def errorMeasure [NeZero n] (ν : Edge n → Bool → Measure ℝ) (m : Mask n) : Measure (Edge n → ℝ) :=
+  Measure.pi fun e => ν e (m e)
+
+/-- The observation `Y = ∇θ + t h + ξ` modulo one. -/
+def observation (θ : Vertex n → UnitAddCircle) (t : ℝ) (ξ : Edge n → ℝ) (e : Edge n) :
+    UnitAddCircle :=
+  grad θ e + ((t * twist n e : ℝ) : UnitAddCircle) + (ξ e : UnitAddCircle)
+
+/-- The expectation of a test over the mask and the errors, at given phases and twist. -/
+def expectation [NeZero n] (μ : Measure (Mask n)) (ν : Edge n → Bool → Measure ℝ)
+    (θ : Vertex n → UnitAddCircle) (t : ℝ) (W : (Edge n → UnitAddCircle) → Mask n → ℂ) : ℂ :=
+  ∫ m, ∫ ξ, W (observation θ t ξ) m ∂(errorMeasure ν m) ∂μ
+
+end BoseGas2D.Planar
+
+end
+
+/-!
+# The two conclusions of Theorem 2.1
+-/
+
+section
+
+open MeasureTheory
+
+namespace BoseGas2D.Planar
+
+/-- The conclusion of the first part of Theorem 2.1: a test `W` of modulus at most one, invariant
+under gradients and turning with the twist, whose mean is `w e(t)` with a real `w ≥ 1/2`. -/
+def HasWindingTest {n : ℕ} [NeZero n] (μ : Measure (Mask n)) (ν : Edge n → Bool → Measure ℝ) :
+    Prop :=
+  ∃ W : (Edge n → UnitAddCircle) → Mask n → ℂ,
+    (∀ m, Measurable fun Y => W Y m) ∧ (∀ Y m, ‖W Y m‖ ≤ 1) ∧
+    (∀ φ Y m, W (Y + grad φ) m = W Y m) ∧
+    (∀ (t : ℝ) Y m, W (fun e => Y e + ((t * twist n e : ℝ) : UnitAddCircle)) m =
+      eTurn (t : UnitAddCircle) * W Y m) ∧
+    ∃ w : ℝ, 1 / 2 ≤ w ∧ ∀ θ t, expectation μ ν θ t W = w * eTurn (t : UnitAddCircle)
+
+/-- The conclusion of the second part of Theorem 2.1 for the sites `a`, `b`: a test `U` of modulus at
+most one that turns with the phase difference, uses only observations and mask in the ball of radius
+`C (1 + dist(a,b))` about `a`, and has, without twist, the mean `u e(θ_b - θ_a)` with a real
+`u ≥ c (1 + dist(a,b))^(-α)`. An edge is in the ball if its starting point is. -/
+def HasOpenTest {n : ℕ} [NeZero n] (μ : Measure (Mask n)) (ν : Edge n → Bool → Measure ℝ)
+    (α c C : ℝ) (a b : Vertex n) : Prop :=
+  ∃ U : (Edge n → UnitAddCircle) → Mask n → ℂ,
+    (∀ m, Measurable fun Y => U Y m) ∧ (∀ Y m, ‖U Y m‖ ≤ 1) ∧
+    (∀ φ Y m, U (Y + grad φ) m = eTurn (φ b - φ a) * U Y m) ∧
+    (∀ Y Y' m m', (∀ e : Edge n, (supDist e.1 a : ℝ) ≤ C * (1 + supDist a b) →
+      Y e = Y' e ∧ m e = m' e) → U Y m = U Y' m') ∧
+    ∃ u : ℝ, c * (1 + (supDist a b : ℝ)) ^ (-α) ≤ u ∧
+      ∀ θ, expectation μ ν θ 0 U = u * eTurn (θ b - θ a)
+
+end BoseGas2D.Planar
+
+end
+
+/-!
+# The planar XY model on the Nishimori line
+
+Spins live on the vertices of a finite oriented graph, given by the start and the end of each edge,
+and the oriented edges carry independent shifts with a density `w` on the circle. The case of the
+paper is `w = vonMises β`, on the square torus or on a finite part of `ℤ²` with free boundary.
+-/
+
+section
+
+open MeasureTheory
+
+namespace BoseGas2D.Planar
+
+/-- The density `w_β(u)`, proportional to `exp(β cos(2πu))`. -/
+def vonMises (β : ℝ) (u : UnitAddCircle) : ℝ :=
+  Real.exp (β * (eTurn u).re) / ∫ s : UnitAddCircle, Real.exp (β * (eTurn s).re)
+
+section Graph
+
+variable {V E : Type*} [Fintype V] [Fintype E] (src tgt : E → V) (w : UnitAddCircle → ℝ)
+
+/-- The weight `∏_e w(ω_e - (∇σ)_e)` of a spin configuration `σ` at the disorder `ω`. -/
+def spinWeight (ω : E → UnitAddCircle) (σ : V → UnitAddCircle) : ℝ :=
+  ∏ e, w (ω e - (σ (tgt e) - σ (src e)))
+
+/-- The partition function `Z(ω)`, with respect to the product uniform measure. -/
+def partition (ω : E → UnitAddCircle) : ℝ := ∫ σ : V → UnitAddCircle, spinWeight src tgt w ω σ
+
+/-- The Gibbs expectation `C_ab(ω)` of `e(σ_b - σ_a)`, for a positive smooth probability density `w`. -/
+def gibbsCorr (a b : V) (ω : E → UnitAddCircle) : ℂ :=
+  (∫ σ : V → UnitAddCircle, eTurn (σ b - σ a) * (spinWeight src tgt w ω σ : ℂ)) /
+    (partition src tgt w ω : ℂ)
+
+/-- The disorder average of `C_ab(ω)`, over independent shifts with density `w`. -/
+def averageCorr (a b : V) : ℂ :=
+  ∫ ω : E → UnitAddCircle, gibbsCorr src tgt w a b ω * ((∏ e, w (ω e) : ℝ) : ℂ)
+
+/-- The shift of the disorder by `-τ h`. -/
+def shiftBy (h : E → ℝ) (τ : ℝ) (ω : E → UnitAddCircle) : E → UnitAddCircle :=
+  fun e => ω e - ((τ * h e : ℝ) : UnitAddCircle)
+
+/-- The averaged curvature `-E_ω ∂_t² log Z_t(ω)` at `t = 0`, where `Z_t(ω) = Z(ω - t h)`, for a positive smooth
+probability density `w`. -/
+def curvature (h : E → ℝ) : ℝ :=
+  -∫ ω : E → UnitAddCircle,
+    iteratedDeriv 2 (fun τ : ℝ => Real.log (partition src tgt w (shiftBy h τ ω))) 0 * ∏ e, w (ω e)
+
+end Graph
+
+/-! ### Finite parts of the plane with free boundary -/
+
+/-- The sites of the square lattice. -/
+abbrev Site : Type := ℤ × ℤ
+
+/-- The end of an oriented bond of the square lattice. -/
+def siteTarget (e : Site × Dir) : Site :=
+  match e.2 with
+  | .east => (e.1.1 + 1, e.1.2)
+  | .north => (e.1.1, e.1.2 + 1)
+
+/-- The sup distance on the square lattice. -/
+def siteDist (a b : Site) : ℕ := max (a.1 - b.1).natAbs (a.2 - b.2).natAbs
+
+/-- The bonds with both ends in `Λ`. -/
+abbrev BoxEdge (Λ : Finset Site) : Type := {e : Site × Dir // e.1 ∈ Λ ∧ siteTarget e ∈ Λ}
+
+instance (Λ : Finset Site) : Fintype (BoxEdge Λ) :=
+  Fintype.ofInjective (fun e : BoxEdge Λ => ((⟨e.1.1, e.2.1⟩ : {x // x ∈ Λ}), e.1.2))
+    (by
+      rintro ⟨⟨x, d⟩, h⟩ ⟨⟨y, d'⟩, h'⟩ hh
+      simp only [Prod.mk.injEq, Subtype.mk.injEq] at hh
+      simp [hh.1, hh.2])
+
+/-- The start of a bond in `Λ`. -/
+def boxSrc (Λ : Finset Site) (e : BoxEdge Λ) : {x // x ∈ Λ} := ⟨e.1.1, e.2.1⟩
+
+/-- The end of a bond in `Λ`. -/
+def boxTgt (Λ : Finset Site) (e : BoxEdge Λ) : {x // x ∈ Λ} := ⟨siteTarget e.1, e.2.2⟩
+
+open Classical in
+/-- The disorder average of the correlation in `Λ` with free boundary, zero if a site is missing. -/
+def boxAverageCorr (Λ : Finset Site) (w : UnitAddCircle → ℝ) (a b : Site) : ℂ :=
+  if h : a ∈ Λ ∧ b ∈ Λ then averageCorr (boxSrc Λ) (boxTgt Λ) w ⟨a, h.1⟩ ⟨b, h.2⟩ else 0
+
+/-- The start of an edge of the torus. -/
+def torusSrc {n : ℕ} (e : Edge n) : Vertex n := e.1
+
+end BoseGas2D.Planar
+
+end
+
+/-!
+# The two-dimensional Bose gas on a torus
+
+The canonical Gibbs state of `N` bosons on the square torus of side `L`, with a repulsive radial
+pair potential `v` of finite range that may take the value `+∞`, in units `ħ = 2m = k_B = 1`. The
+Hamiltonian with twist `θ` is
+
+`H_N(θ) = ∑_j (-i∇_j - θ e₁/L)² + ∑_{i<j} v(x_i - x_j)`.
+
+Points of the torus are represented by points of the plane, and functions of them are periodic.
+
+* For `t > 0` and a bounded measurable potential energy `U` the kernel of `exp(-t(-Δ + U))` on the plane is
+  the sum of the Dyson series `boundedKernel`.
+* For an unbounded `v` it is the decreasing limit over the truncations `min(v, m)`.
+* The kernel of `exp(-t H_N(θ))` on the torus sums over the lifts of the end points. The constant
+  vector potential `θ e₁/L` is removed by a gauge transformation, which leaves a phase.
+* Traces over the symmetric space are sums over permutations.
+-/
+
+section
+
+open MeasureTheory Set
+open scoped ENNReal Nat
+
+namespace BoseGas2D.Gas
+
+/-- The Euclidean plane. -/
+abbrev Plane : Type := EuclideanSpace ℝ (Fin 2)
+
+/-- The vector `L u` of the lattice `L ℤ²`. -/
+def period (L : ℝ) (u : Fin 2 → ℤ) : Plane := WithLp.toLp 2 fun i => L * (u i : ℝ)
+
+/-- The fundamental cell `[0,L)²`. -/
+def cell (L : ℝ) : Set Plane := {x | ∀ i, x i ∈ Ico 0 L}
+
+/-- The shortest Euclidean length `|z|_L` of a displacement on the torus of side `L`. -/
+def torusNorm (L : ℝ) (z : Plane) : ℝ := ⨅ u : Fin 2 → ℤ, ‖z + period L u‖
+
+/-- The kernel `(4πt)⁻¹ exp(-|z|²/(4t))` of `exp(tΔ)`, `t > 0`, on the plane. -/
+def heat (t : ℝ) (z : Plane) : ℝ := (4 * Real.pi * t)⁻¹ * Real.exp (-‖z‖ ^ 2 / (4 * t))
+
+/-- The interactions of the paper: measurable, nonnegative, radial, of finite range, nonzero on a set
+of positive area. The value `+∞` is allowed, as for a hard disk. `Measurable` means Borel measurable: a
+Lebesgue measurable interaction agrees with a Borel one outside a set of area zero, and this gives the
+same gas. -/
+structure IsRepulsive (v : ℝ → ℝ≥0∞) : Prop where
+  measurable : Measurable v
+  finite_range : ∃ R : ℝ, ∀ r, R < r → v r = 0
+  nonzero : volume {x : Plane | v ‖x‖ ≠ 0} ≠ 0
+
+section Kernels
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The potential energy `∑_{i<j} min(v,m)(x_i - x_j)` with the shortest distances on the torus. -/
+def energy [DecidableEq ι] (v : ℝ → ℝ≥0∞) (L : ℝ) (m : ℕ) (X : ι → Plane) : ℝ :=
+  2⁻¹ * ∑ i, ∑ j, if i = j then 0 else (min (v (torusNorm L (X i - X j))) m).toReal
+
+/-- The kernel of `exp(tΔ)`, `t > 0`, for several particles on the plane. -/
+def freeKernel (t : ℝ) (X Y : ι → Plane) : ℝ := ∏ i, heat t (Y i - X i)
+
+/-- The terms of the Dyson series of `exp(-t(-Δ + U))`, `t > 0`, for a bounded measurable function `U`:
+`D₀(t) = exp(tΔ)` and `D_{k+1}(t) = -∫₀ᵗ exp(sΔ) U D_k(t-s) ds`. -/
+def dyson (U : (ι → Plane) → ℝ) : ℕ → ℝ → (ι → Plane) → (ι → Plane) → ℝ
+  | 0, t, X, Y => freeKernel t X Y
+  | k + 1, t, X, Y => -∫ s in (0 : ℝ)..t, ∫ Q, freeKernel s X Q * U Q * dyson U k (t - s) Q Y
+
+/-- The kernel of `exp(-t(-Δ + U))`, `t > 0`, on the plane for a bounded measurable function `U`. -/
+def boundedKernel (U : (ι → Plane) → ℝ) (t : ℝ) (X Y : ι → Plane) : ℝ := ∑' k, dyson U k t X Y
+
+/-- The interacting kernel on the plane, with the periodic interaction: the limit of the decreasing
+kernels of the truncated potentials `min(v,m)`. -/
+def planeKernel [DecidableEq ι] (v : ℝ → ℝ≥0∞) (L t : ℝ) (X Y : ι → Plane) : ℝ :=
+  ⨅ m : ℕ, boundedKernel (energy v L m) t X Y
+
+/-- The kernel of `exp(-t H(θ))` on the torus of side `L` for labelled particles, before the projection to
+symmetric states. -/
+def gibbsKernel [DecidableEq ι] (v : ℝ → ℝ≥0∞) (L t θ : ℝ) (X Y : ι → Plane) : ℂ :=
+  ∑' u : ι → Fin 2 → ℤ,
+    Complex.exp (Complex.I * (θ * ∑ i, (X i - (Y i + period L (u i))) 0 / L : ℝ)) *
+      (planeKernel v L t X (fun i => Y i + period L (u i)) : ℂ)
+
+end Kernels
+
+/-- The partition function `Z_N(θ) = Tr exp(-H_N(θ)/T)` on the symmetric space. -/
+def partitionFunction (v : ℝ → ℝ≥0∞) (L T : ℝ) (N : ℕ) (θ : ℝ) : ℂ :=
+  (N ! : ℂ)⁻¹ * ∑ π : Equiv.Perm (Fin N),
+    ∫ X in {X : Fin N → Plane | ∀ i, X i ∈ cell L}, gibbsKernel v L (1 / T) θ X (X ∘ π)
+
+/-- The kernel `γ(x,y)` of the one-particle density matrix `N Tr_{2,…,N} Γ` at `N = n + 1`, normalized to trace
+`N` where the partition function without twist is positive. -/
+def densityMatrix (v : ℝ → ℝ≥0∞) (L T : ℝ) (n : ℕ) (x y : Plane) : ℂ :=
+  (n + 1 : ℂ) * ((n + 1)! : ℂ)⁻¹ * (∑ π : Equiv.Perm (Fin (n + 1)),
+    ∫ X in {X : Fin n → Plane | ∀ i, X i ∈ cell L},
+      gibbsKernel v L (1 / T) 0 (Fin.cons x X : Fin (n + 1) → Plane)
+        ((Fin.cons y X : Fin (n + 1) → Plane) ∘ π)) / partitionFunction v L T (n + 1) 0
+
+/-- The superfluid fraction `f_s = L²/(2N) · ∂_θ²(-T log Z_N(θ))` at `θ = 0`, with the real part of `Z_N(θ)`,
+which is real by symmetry. -/
+def superfluidFraction (v : ℝ → ℝ≥0∞) (L T : ℝ) (N : ℕ) : ℝ :=
+  L ^ 2 / (2 * N) *
+    iteratedDeriv 2 (fun θ => -T * Real.log (partitionFunction v L T N θ).re) 0
+
+/-- The number `log ℓ - log log ℓ - C` with `ℓ = log(1/ρ)`. -/
+def diluteLog (C ρ : ℝ) : ℝ :=
+  Real.log (Real.log (1 / ρ)) - Real.log (Real.log (Real.log (1 / ρ))) - C
+
+end BoseGas2D.Gas
+
+end
+
+/-!
+# The two phases and the endpoints `T_-(ρ)` and `T_+(ρ)`
+-/
+
+section
+
+namespace BoseGas2D.Gas
+
+/-- The estimates of the low-temperature phase at the density `ρ` and the temperature `T`: a positive
+partition function, a positive lower bound for the superfluid fraction, and inverse-power bounds with positive exponents for the
+one-particle density matrix, uniformly in all large samples of density close to `ρ`. -/
+def IsSuperfluidPhase (v : ℝ → ENNReal) (ρ T : ℝ) : Prop :=
+  ∃ a c C μ ν δ L₀ : ℝ, 0 < a ∧ 0 < c ∧ 0 < C ∧ 0 < μ ∧ 0 < ν ∧ 0 < δ ∧ 0 < L₀ ∧
+    ∀ (n : ℕ) (L : ℝ), L₀ ≤ L → |((n + 1 : ℕ) : ℝ) / L ^ 2 - ρ| ≤ δ →
+      0 < (partitionFunction v L T (n + 1) 0).re ∧ a ≤ superfluidFraction v L T (n + 1) ∧
+      ∀ x z : Plane, (densityMatrix v L T n x (x + z)).im = 0 ∧
+        c * (1 + torusNorm L z) ^ (-μ) ≤ (densityMatrix v L T n x (x + z)).re ∧
+        (densityMatrix v L T n x (x + z)).re ≤ C * (1 + torusNorm L z) ^ (-ν)
+
+/-- The estimates of the high-temperature phase: a positive partition function, and exponential decay of the
+superfluid fraction in the size of the sample and of the one-particle density matrix in the distance. -/
+def IsNormalPhase (v : ℝ → ENNReal) (ρ T : ℝ) : Prop :=
+  ∃ C c δ L₀ : ℝ, 0 < C ∧ 0 < c ∧ 0 < δ ∧ 0 < L₀ ∧
+    ∀ (n : ℕ) (L : ℝ), L₀ ≤ L → |((n + 1 : ℕ) : ℝ) / L ^ 2 - ρ| ≤ δ →
+      0 < (partitionFunction v L T (n + 1) 0).re ∧ 0 ≤ superfluidFraction v L T (n + 1) ∧
+      superfluidFraction v L T (n + 1) ≤ C * Real.exp (-c * L) ∧
+      ∀ x z : Plane, (densityMatrix v L T n x (x + z)).im = 0 ∧
+        0 ≤ (densityMatrix v L T n x (x + z)).re ∧
+        (densityMatrix v L T n x (x + z)).re ≤ C * Real.exp (-c * torusNorm L z)
+
+/-- `T_-(ρ)`: the supremum of the `t > 0` such that the low-temperature estimates hold at every
+temperature `0 < T < t`. -/
+def lowerEndpoint (v : ℝ → ENNReal) (ρ : ℝ) : EReal :=
+  sSup {t : EReal | ∃ s : ℝ, t = s ∧ 0 < s ∧ ∀ T, 0 < T → T < s → IsSuperfluidPhase v ρ T}
+
+/-- `T_+(ρ)`: the infimum of the `t > 0` such that the high-temperature estimates hold at every
+temperature `T > t`. -/
+def upperEndpoint (v : ℝ → ENNReal) (ρ : ℝ) : EReal :=
+  sInf {t : EReal | ∃ s : ℝ, t = s ∧ 0 < s ∧ ∀ T, s < T → IsNormalPhase v ρ T}
+
+end BoseGas2D.Gas
+
+end
+
+section
+
+open MeasureTheory
+
+namespace BoseGas2D.Planar
+
+/-- **Theorem 2.1 (two-dimensional synchronization).** For every `α > 0` there are positive `p₀`, `σ₀`, `c`,
+`C` and a size `n₀` such that for all `n ≥ n₀`, `p ≤ p₀` and `0 ≤ σ ≤ σ₀` the following holds on the torus
+`(ℤ/nℤ)²`. Let `μ` be a law of masks that erases each set `S` of edges with probability at most `p^|S|`
+(`ErasureBound`). Given the mask, let the errors on the edges be independent, symmetric, with densities,
+carried by `[-1/2, 1/2]`, and with second moment at most `σ²` on the edges that are not erased (`ErrorLaw`).
+The law of each error depends only on its edge and on whether this edge is erased. Then
+
+* there is a test of modulus at most one, invariant under gradients, that recovers the twist `t`: its mean
+  is `w e(t)` with a real `w ≥ 1/2` (`HasWindingTest`),
+* for all vertices `a`, `b` there is a test of modulus at most one, depending only on the observations and the
+  mask in the ball of radius `C (1 + dist(a,b))` about `a`, that recovers the phase difference: without twist
+  its mean is `u e(θ_b - θ_a)` with a real `u ≥ c (1 + dist(a,b))^(-α)` (`HasOpenTest`). An edge is in the
+  ball if its starting point is. -/
+theorem planar_synchronization (α : ℝ) (hα : 0 < α) :
+    ∃ p₀ σ₀ c C : ℝ, 0 < p₀ ∧ 0 < σ₀ ∧ 0 < c ∧ 0 < C ∧ ∃ n₀ : ℕ, ∀ (n : ℕ) [NeZero n], n₀ ≤ n →
+      ∀ p σ : ℝ, p ≤ p₀ → 0 ≤ σ → σ ≤ σ₀ →
+      ∀ (μ : Measure (Mask n)) [IsProbabilityMeasure μ], ErasureBound p μ →
+      ∀ ν : Edge n → Bool → Measure ℝ, ErrorLaw σ ν →
+        HasWindingTest μ ν ∧ ∀ a b : Vertex n, HasOpenTest μ ν α c C a b := by
+  sorry
+
+end BoseGas2D.Planar
+
+end
+
+section
+
+open MeasureTheory Filter Topology Set
+
+namespace BoseGas2D.Planar
+
+/-- **Corollary 10.1 (the planar XY model on the Nishimori line).** The disorder average of the
+correlation is `averageCorr` on the torus of side `n` and `boxAverageCorr Λ` on a finite part `Λ` of
+`ℤ²` with free boundary. The curvature is `I_n(β)`. In order, for `β ≥ 0`:
+
+1. on every torus the correlation is real, nonnegative and nondecreasing in `β`,
+2. its limit `L` along finite parts exhausting `ℤ²` exists and has the same properties,
+3. for every `ε > 0`, at all `β ≥ β₀(ε)` both lie between two powers of the distance; the lower one
+   has the exponent `ε` and a constant that depends on `ε` only,
+4. the curvature is nonnegative and nondecreasing in `β`,
+5. at large `β` it has a strictly positive lower limit,
+6. at small `β > 0` the correlations decay exponentially in the distance, and the curvature in `n`.
+
+The bounds for tori in 3 and 6 hold for all large `n`. -/
+theorem nishimori_line :
+    (∀ (n : ℕ) [NeZero n] (a b : Vertex n),
+      (∀ β, 0 ≤ β → (averageCorr torusSrc target (vonMises β) a b).im = 0 ∧
+        0 ≤ (averageCorr torusSrc target (vonMises β) a b).re) ∧
+      MonotoneOn (fun β => (averageCorr torusSrc target (vonMises β) a b).re) (Ici 0)) ∧
+    ∃ L : ℝ → Site → Site → ℝ,
+      (∀ β, 0 ≤ β → ∀ a b, 0 ≤ L β a b ∧
+        Tendsto (fun Λ : Finset Site => boxAverageCorr Λ (vonMises β) a b) atTop
+          (𝓝 (L β a b : ℂ))) ∧
+      (∀ a b, MonotoneOn (fun β => L β a b) (Ici 0)) ∧
+      (∀ ε : ℝ, 0 < ε → ∃ β₀ c : ℝ, 0 < β₀ ∧ 0 < c ∧ ∀ β, β₀ ≤ β →
+        ∃ (C c' : ℝ) (n₀ : ℕ), 0 < C ∧ 0 < c' ∧
+          (∀ (n : ℕ) [NeZero n], n₀ ≤ n → ∀ a b : Vertex n,
+            c * (1 + (supDist a b : ℝ)) ^ (-ε) ≤
+              (averageCorr torusSrc target (vonMises β) a b).re ∧
+            (averageCorr torusSrc target (vonMises β) a b).re ≤
+              C * (1 + (supDist a b : ℝ)) ^ (-c')) ∧
+          ∀ a b : Site, c * (1 + (siteDist a b : ℝ)) ^ (-ε) ≤ L β a b ∧
+            L β a b ≤ C * (1 + (siteDist a b : ℝ)) ^ (-c')) ∧
+      (∀ (n : ℕ) [NeZero n],
+        (∀ β, 0 ≤ β → 0 ≤ curvature torusSrc target (vonMises β) (twist n)) ∧
+        MonotoneOn (fun β => curvature torusSrc target (vonMises β) (twist n)) (Ici 0)) ∧
+      (∃ β₀ : ℝ, 0 < β₀ ∧ ∀ β, β₀ ≤ β → ∃ (c : ℝ) (n₀ : ℕ), 0 < c ∧
+        ∀ (n : ℕ) [NeZero n], n₀ ≤ n → c ≤ curvature torusSrc target (vonMises β) (twist n)) ∧
+      ∃ β₀ : ℝ, 0 < β₀ ∧ ∀ β, 0 < β → β ≤ β₀ → ∃ (C c : ℝ) (n₀ : ℕ), 0 < C ∧ 0 < c ∧
+        (∀ (n : ℕ) [NeZero n], n₀ ≤ n → ∀ a b : Vertex n,
+          (averageCorr torusSrc target (vonMises β) a b).re ≤ C * Real.exp (-c * supDist a b)) ∧
+        (∀ a b : Site, L β a b ≤ C * Real.exp (-c * siteDist a b)) ∧
+        ∀ (n : ℕ) [NeZero n], n₀ ≤ n →
+          curvature torusSrc target (vonMises β) (twist n) ≤ C * Real.exp (-c * n) := by
+  sorry
+
+end BoseGas2D.Planar
+
+end
+
+section
 
 open Filter Topology
 
-/-- Theorem 1.1(a): low-temperature superfluid stiffness and pointwise two-sided
-inverse-power correlation bounds for each fixed sufficiently small density and
-each fixed positive temperature `0 < T ≤ ρ / (ℓ log ℓ)`. -/
-theorem gas_low_temp_phase (G : GasMainInput) :
-    ∃ ρ₀ : ℝ, 0 < ρ₀ ∧ ρ₀ < Real.exp (-Real.exp 1) ∧ ∃ c : ℝ, 0 < c ∧
-      ∀ ρ T : ℝ, 0 < ρ → ρ < ρ₀ → 0 < T → T ≤ lowTempEndpoint ρ →
-        ∃ c_lo : ℝ, 0 < c_lo ∧ ∃ C_hi : ℝ, 0 < C_hi ∧ ∃ ν : ℝ, 0 < ν ∧
-          ∃ δ_dens : ℝ, 0 < δ_dens ∧ ∃ L₀ : ℝ, 0 < L₀ ∧
-          ∀ (N : ℕ) (L : ℝ), L₀ ≤ L → |(N : ℝ) / L ^ 2 - ρ| ≤ δ_dens →
-            c * T / ρ ≤ G.fs ρ T N L ∧
-            ∀ x z, c_lo * (1 + G.torusDist L z) ^ (-(1 / 2 : ℝ)) ≤ G.gamma ρ T N L x z ∧
-                   G.gamma ρ T N L x z ≤ C_hi * (1 + G.torusDist L z) ^ (-ν) := by
+namespace BoseGas2D.Gas
+
+/-- **Theorem 1.1**, both parts with the same threshold `ρ₀`. Let `v` be measurable and radial, with values
+in `[0, ∞]`, of finite range and nonzero on a set of positive area (`IsRepulsive`). There are `ρ₀`, `Cs` and
+`c`, positive and depending on `v` only, such that for every density `0 < ρ < ρ₀`, with `ℓ = log (1/ρ)`:
+
+* (a) at every temperature `0 < T ≤ ρ / (ℓ log ℓ)` the superfluid fraction is at least `c T / ρ`, and the
+  one-particle density matrix between `x` and `x + z` lies between `c' (1 + |z|_L)^(-1/2)` and
+  `C (1 + |z|_L)^(-ν)` with `ν > 0`,
+* (b) at every temperature `T ≥ 4πρ / (log ℓ - log log ℓ - Cs)` the superfluid fraction lies between `0` and
+  `C exp (-c L)`, and the density matrix between `0` and `C exp (-c |z|_L)`.
+
+Both hold for all numbers of particles `N = n + 1` and sides `L ≥ L₀` with `|N / L² - ρ| ≤ δ`, and all `x`,
+`z`. The partition function without twist is positive there. The constants `c'`, `C`, `ν`, `δ`, `L₀`, and `c` in (b), may
+depend on `v`, `ρ` and `T`, not on `N`, `L`, `x`, `z`. -/
+theorem two_phases {v : ℝ → ENNReal} (hv : IsRepulsive v) :
+    ∃ ρ₀ Cs c : ℝ, 0 < ρ₀ ∧ ρ₀ < Real.exp (-Real.exp 1) ∧ 0 < Cs ∧ 0 < c ∧
+      ∀ ρ, 0 < ρ → ρ < ρ₀ → 1 < diluteLog Cs ρ ∧
+        (∀ T, 0 < T → T ≤ ρ / (Real.log (1 / ρ) * Real.log (Real.log (1 / ρ))) →
+          ∃ c' C ν δ L₀ : ℝ, 0 < c' ∧ 0 < C ∧ 0 < ν ∧ 0 < δ ∧ 0 < L₀ ∧
+            ∀ (n : ℕ) (L : ℝ), L₀ ≤ L → |((n + 1 : ℕ) : ℝ) / L ^ 2 - ρ| ≤ δ →
+              0 < (partitionFunction v L T (n + 1) 0).re ∧
+              c * T / ρ ≤ superfluidFraction v L T (n + 1) ∧
+              ∀ x z : Plane, (densityMatrix v L T n x (x + z)).im = 0 ∧
+                c' * (1 + torusNorm L z) ^ (-(1 / 2) : ℝ) ≤ (densityMatrix v L T n x (x + z)).re ∧
+                (densityMatrix v L T n x (x + z)).re ≤ C * (1 + torusNorm L z) ^ (-ν)) ∧
+        ∀ T, 4 * Real.pi * ρ / diluteLog Cs ρ ≤ T →
+          ∃ C c δ L₀ : ℝ, 0 < C ∧ 0 < c ∧ 0 < δ ∧ 0 < L₀ ∧
+            ∀ (n : ℕ) (L : ℝ), L₀ ≤ L → |((n + 1 : ℕ) : ℝ) / L ^ 2 - ρ| ≤ δ →
+              0 < (partitionFunction v L T (n + 1) 0).re ∧
+              0 ≤ superfluidFraction v L T (n + 1) ∧
+              superfluidFraction v L T (n + 1) ≤ C * Real.exp (-c * L) ∧
+              ∀ x z : Plane, (densityMatrix v L T n x (x + z)).im = 0 ∧
+                0 ≤ (densityMatrix v L T n x (x + z)).re ∧
+                (densityMatrix v L T n x (x + z)).re ≤ C * Real.exp (-c * torusNorm L z) := by
   sorry
 
-/-- Theorem 1.1(b): high-temperature exponential decay of superfluid stiffness
-in system size `L` and of one-particle correlations in torus distance `|z|_L`
-for `T ≥ 4πρ / (log ℓ - log log ℓ - C_*)`. -/
-theorem gas_high_temp_phase (G : GasMainInput) :
-    ∃ C_star : ℝ, 0 < C_star ∧ ∃ ρ₀ : ℝ, ValidDiluteRange C_star ρ₀ ∧
-      ∀ ρ T : ℝ, 0 < ρ → ρ < ρ₀ → highTempEndpoint C_star ρ ≤ T →
-        ∃ C_hi : ℝ, 0 < C_hi ∧ ∃ c_exp : ℝ, 0 < c_exp ∧
-          ∃ δ_dens : ℝ, 0 < δ_dens ∧ ∃ L₀ : ℝ, 0 < L₀ ∧
-          ∀ (N : ℕ) (L : ℝ), L₀ ≤ L → |(N : ℝ) / L ^ 2 - ρ| ≤ δ_dens →
-            0 ≤ G.fs ρ T N L ∧
-            G.fs ρ T N L ≤ C_hi * Real.exp (-c_exp * L) ∧
-            ∀ x z, 0 ≤ G.gamma ρ T N L x z ∧
-                   G.gamma ρ T N L x z ≤ C_hi * Real.exp (-c_exp * G.torusDist L z) := by
+/-- **The endpoints.** Let `v` be as in Theorem 1.1. There are `ρ₀` and `Cs`, positive and depending on `v`
+only, such that for every density `0 < ρ < ρ₀`, with `ℓ = log (1/ρ)`,
+`0 < ρ / (ℓ log ℓ) ≤ T_-(ρ) ≤ T_+(ρ) ≤ 4πρ / (log ℓ - log log ℓ - Cs)`, and the last denominator is larger than
+one. Also `limsup T_+(ρ) log ℓ / (4πρ) ≤ 1` as `ρ ↓ 0`. -/
+theorem endpoint_bounds {v : ℝ → ENNReal} (hv : IsRepulsive v) :
+    (∃ ρ₀ Cs : ℝ, 0 < ρ₀ ∧ ρ₀ < Real.exp (-Real.exp 1) ∧ 0 < Cs ∧ ∀ ρ, 0 < ρ → ρ < ρ₀ →
+      0 < ρ / (Real.log (1 / ρ) * Real.log (Real.log (1 / ρ))) ∧ 1 < diluteLog Cs ρ ∧
+      ((ρ / (Real.log (1 / ρ) * Real.log (Real.log (1 / ρ))) : ℝ) : EReal) ≤ lowerEndpoint v ρ ∧
+      lowerEndpoint v ρ ≤ upperEndpoint v ρ ∧
+      upperEndpoint v ρ ≤ ((4 * Real.pi * ρ / diluteLog Cs ρ : ℝ) : EReal)) ∧
+    limsup (fun ρ : ℝ => upperEndpoint v ρ *
+      ((Real.log (Real.log (1 / ρ)) / (4 * Real.pi * ρ) : ℝ) : EReal)) (𝓝[>] 0) ≤ 1 := by
   sorry
 
-/-- Qualitative transition endpoint bounds following Theorem 1.1:
-`0 < ρ/(ℓ log ℓ) ≤ T_-(ρ) ≤ T_+(ρ) ≤ 4πρ/(log ℓ - log log ℓ - C_*) < ∞`
-and `limsup_{ρ ↓ 0} T_+(ρ) log ℓ / (4πρ) ≤ 1`. -/
-theorem gas_endpoint_bounds (G : GasMainInput) :
-    ∃ C_star : ℝ, 0 < C_star ∧ ∃ ρ₀ : ℝ, ValidDiluteRange C_star ρ₀ ∧
-      (∀ ρ : ℝ, 0 < ρ → ρ < ρ₀ →
-        0 < lowTempEndpoint ρ ∧
-        lowTempEndpoint ρ ≤ TMinus G ρ ∧
-        TMinus G ρ ≤ TPlus G ρ ∧
-        TPlus G ρ ≤ highTempEndpoint C_star ρ) ∧
-      Filter.limsup (fun ρ => TPlus G ρ * Real.log (ell ρ) / (4 * Real.pi * ρ))
-        (nhdsWithin 0 (Set.Ioi 0)) ≤ 1 := by
-  sorry
+end BoseGas2D.Gas
 
-/-- Theorem 2.1(1): two-dimensional synchronization winding test `W` (periodic mod `1`,
-modulus `≤ 1`, gradient-invariant, twist-equivariant) with real expectation `w ≥ 1/2`,
-uniform over every deletion-dominated mask law `μ : MaskLaw (TorusEdge n) p`. -/
-theorem sync_winding_test (S : SyncModel) (α : ℝ) (hα : 0 < α) :
-    ∃ p₀ : ℝ, 0 < p₀ ∧ ∃ σ₀ : ℝ, 0 < σ₀ ∧ ∃ n₀ : ℕ,
-      ∀ (n : ℕ) [NeZero n] (p : ℝ) (μ : MaskLaw (TorusEdge n) p) (σ : ℝ),
-        p ≤ p₀ → 0 ≤ σ → σ ≤ σ₀ → n₀ ≤ n →
-        ∃ (W : SyncTest n) (w : ℝ),
-          (∀ Y φ m, W.eval (fun e => Y e + gradField φ e) m = W.eval Y m) ∧
-          (∀ Y t' m, W.eval (fun e => Y e + t' * twistField n e) m = eTurn t' * W.eval Y m) ∧
-          (1 / 2 : ℝ) ≤ w ∧
-          ∀ θ t, S.expect n p μ σ θ t W = (w : ℂ) * eTurn t := by
-  sorry
-
-/-- Theorem 2.1(2): two-dimensional synchronization local open two-point test `U_{ab}`
-(periodic mod `1`, modulus `≤ 1`, gradient-equivariant by `e(φ_b - φ_a)`, depending only
-on observations and mask in a ball of radius `C(1 + D)` about `a`) with real expectation
-`u ≥ c (1 + D)^{-α}` at `t = 0`, uniform over every admissible mask law `μ`. -/
-theorem sync_open_test (S : SyncModel) (α : ℝ) (hα : 0 < α) :
-    ∃ p₀ : ℝ, 0 < p₀ ∧ ∃ σ₀ : ℝ, 0 < σ₀ ∧ ∃ c : ℝ, 0 < c ∧ ∃ C_loc : ℝ, 0 < C_loc ∧ ∃ n₀ : ℕ,
-      ∀ (n : ℕ) [NeZero n] (p : ℝ) (μ : MaskLaw (TorusEdge n) p) (σ : ℝ),
-        p ≤ p₀ → 0 ≤ σ → σ ≤ σ₀ → n₀ ≤ n →
-        ∀ a b : TorusVert n,
-          ∃ (U : SyncTest n) (u : ℝ),
-            (∀ Y φ m, U.eval (fun e => Y e + gradField φ e) m =
-              eTurn (φ b - φ a) * U.eval Y m) ∧
-            (∀ Y₁ Y₂ m₁ m₂,
-              (∀ e, (torusSupDist (edgeSrc e) a : ℝ) ≤ C_loc * (1 + (torusSupDist a b : ℝ)) →
-                Y₁ e = Y₂ e ∧ m₁ e = m₂ e) →
-              U.eval Y₁ m₁ = U.eval Y₂ m₂) ∧
-            c * (1 + (torusSupDist a b : ℝ)) ^ (-α) ≤ u ∧
-            ∀ θ, S.expect n p μ σ θ 0 U = (u : ℂ) * eTurn (θ b - θ a) := by
-  sorry
-
-/-- Lemma 3.1: one step of local integer-curl correction (`dE^+ - k^+ = v^+`,
-vote probability bound, next-scale error-cost bound (3.1), and zero residual charge
-away from local errors). -/
-theorem local_correction_step {n : ℕ} [NeZero n] (I : LocalCorrectionInput n) :
-    (∀ f : TorusFace n, I.vNext f = curlField I.ENext f - (I.kNext f : ℝ)) ∧
-    (∀ z ∈ I.G, I.voteProb z ≤ I.U z 301 / (1 - I.η)) ∧
-    (∀ y : TorusFace n, I.A_next y ≤
-      ∑ z ∈ I.netBall y 2648,
-        ((∑ x ∈ I.netBall z 301, ∑ x' ∈ I.netBall z 301,
-            if 10 * I.r < torusSupDist x x' then I.A x * I.A x' else 0)
-          + (Real.sqrt I.η / (1 - I.η)) * I.U z 301
-          + (2 * (Real.sqrt (I.q1 z) + Real.sqrt (I.q2 z)) / Real.sqrt I.η) * I.U z 5
-          + Real.sqrt (I.q3 z) * I.U z 97)) ∧
-    (∀ w : TorusFace n, (∀ z ∈ I.G, torusSupDist z w ≤ 600 * I.r → ¬ I.errorAt z) →
-      I.kNext w = 0) := by
-  sorry
-
-/-- Lemma 4.1: multiscale iteration in a random environment giving `A_j^* ≤ ε r_j^{-H}`
-and uniform averaged noise cost `≤ C_{B, C_0} (σ + √p + √ε)` at every available scale. -/
-theorem scale_iteration (S : ScaleIterationInput) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ →
-      ∃ η : ℝ, 0 < η ∧ η < 1 / 2 ∧ ∃ p₀ : ℝ, 0 < p₀ ∧ ∃ σ₀ : ℝ, 0 < σ₀ ∧
-        ∀ p σ : ℝ, 0 ≤ p → p ≤ p₀ → 0 ≤ σ → σ ≤ σ₀ →
-          ∀ j : ℕ,
-            S.Astar η p σ j ≤ ε * ((4 * (2048 : ℝ) ^ j) ^ (-S.H)) ∧
-            S.noiseCost η p σ j ≤ S.C_B * S.C_0 * (σ + Real.sqrt p + Real.sqrt ε) := by
-  sorry
-
-/-- Lemma 5.1: product estimate across shells proving `Z_{m+1} ≥ t₀ Z_m` and
-`Z_{m+1} ≥ t₀^{m+1}` for sufficiently small `δ > 0` depending ONLY on `K` and `t₀`
-(uniformly over every shell horizon `m₀` and every `ShellProductInput K t₀ δ`). -/
-theorem shell_product_bound (K : ℕ) (hK : 2 ≤ K) (t₀ : ℝ) (ht₀_low : 3 / 4 < t₀)
-    (ht₀_high : t₀ < 1) :
-    ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∀ (δ : ℝ), 0 < δ → δ ≤ δ₀ →
-      ∀ (S : ShellProductInput K t₀ δ) (m : ℕ), m ≤ S.m₀ →
-        t₀ * S.Z m ≤ S.Z (m + 1) ∧ t₀ ^ (m + 1) ≤ S.Z (m + 1) := by
-  sorry
-
-/-- Proposition 6.1: simultaneous choice of `(M, p, c, n₀)` (with `1 ≤ M`, `0 < p < 1/2`, `c > 0`)
-such that for all `n ≥ n₀` and every deletion-dominated mask law `μ : MaskLaw (TorusEdge n) p`,
-both the overlap affinity lower bound (6.1) and the conditional horizontal-transport variance
-bound (6.2) (`≥ 1 / (4π²)`) hold simultaneously. -/
-theorem measurement_current_bounds (M_mod : MeasurementModel) (ε : ℝ) (hε : 0 < ε) :
-    ∃ M : ℕ, 1 ≤ M ∧ ∃ p : ℝ, 0 < p ∧ p < 1 / 2 ∧ ∃ c : ℝ, 0 < c ∧ ∃ n₀ : ℕ,
-      ∀ (n : ℕ) [NeZero n] (μ : MaskLaw (TorusEdge n) p), n₀ ≤ n →
-        (∀ a b : TorusVert n,
-          c * (1 + (torusSupDist a b : ℝ)) ^ (-ε) ≤ M_mod.affinity n M p μ a b) ∧
-        (1 / (4 * Real.pi ^ 2) ≤ M_mod.condVar n M p μ) ∧
-        (c ≤ M_mod.condVar n M p μ) := by
-  sorry
-
-/-- Proposition 7.1: canonical particle-insertion increment (7.1), low-temperature
-increment `≤ (C_ins + 2) u` (with `C_hi = C_ins + 2 + C_ins` uniform in samples),
-lower free-energy bounds `F_N ≥ c u N` and `F_{N+k} ≥ F_N + c u k`, and expected total
-kinetic energy bound `≤ 2 (2 C_ins + 2 + 4 C_ent) u N` uniform in `(N, V)`. -/
-theorem gas_energy_bounds (E : GasEnergyInput) :
-    (∀ (W : ℝ) (j : ℕ) (R : ℝ), 0 ≤ W → 1 ≤ j → (j : ℝ) ≤ 4 * E.ρ * E.V → 0 < R →
-      E.F W j - E.F W (j - 1) ≤ E.C_ins * energyScale E.ρ + R + E.T * Real.log (E.C_ins * E.ρ / R)) ∧
-    (E.T ≤ lowTempEndpoint E.ρ →
-      (∀ (W : ℝ) (j : ℕ), 0 ≤ W → 1 ≤ j → (j : ℝ) ≤ 4 * E.ρ * E.V →
-        E.F W j - E.F W (j - 1) ≤ (2 * E.C_ins + 2) * energyScale E.ρ) ∧
-      E.c_low * energyScale E.ρ * (E.N : ℝ) ≤ E.F 0 E.N ∧
-      (∀ k : ℕ, E.F 0 E.N + E.c_low * energyScale E.ρ * (k : ℝ) ≤ E.F 0 (E.N + k)) ∧
-      E.kinEnergy ≤ 2 * (2 * E.C_ins + 2 + 4 * E.C_ent) * energyScale E.ρ * (E.N : ℝ)) := by
-  sorry
-
-/-- Lemma 7.2: simultaneous cell-count mean (`j ≤ N`), exponential moment (derived by
-integrating `(log M_G)'` on `[0, 1/2]`), upper/lower count tail bounds (derived from the
-shortage differential inequality on `[0, 1]`), and nonisolated-particle tail bound. -/
-theorem gas_counts_bounds (G : GasCountsInput) :
-    (∀ (j : ℕ) (W : ℝ) (l : ℕ), j ≤ G.N → 0 ≤ W → W ≤ energyScale G.ρ → 1 ≤ l →
-      G.meanCount j W l ≤ G.C_mean * G.ρ * ((l : ℝ) * G.s ^ 2)) ∧
-    (∀ l : ℕ, 1 ≤ l →
-      Real.exp (G.logExpMom l (1 / 2)) ≤ Real.exp (G.C_mean * G.ρ * ((l : ℝ) * G.s ^ 2))) ∧
-    (∃ b_minus : ℝ, 0 < b_minus ∧ ∃ b_plus : ℝ, 0 < b_plus ∧ ∃ c_tail : ℝ, 0 < c_tail ∧
-      ∀ l : ℕ, 1 ≤ l →
-        G.lowerTail b_minus l ≤ Real.exp (-c_tail * G.m * (l : ℝ)) ∧
-        G.upperTail b_plus l ≤ Real.exp (-c_tail * G.m * (l : ℝ))) ∧
-    (∀ ε₀ : ℝ, 0 < ε₀ → ∃ ζ₀ : ℝ, 0 < ζ₀ ∧ ∃ c_iso : ℝ, 0 < c_iso ∧ ∃ C_iso : ℝ, 0 < C_iso ∧
-      ∀ ζ, 0 < ζ → ζ ≤ ζ₀ → ∀ l : ℕ, 1 ≤ l →
-        G.nonIsoTail ε₀ ζ l ≤ C_iso * Real.exp (-c_iso * ζ * G.m * (l : ℝ) / Real.sqrt (ell G.ρ))) := by
-  sorry
-
-/-- Lemma 7.3: simultaneous failure probability `≤ q^l` for `l` prescribed distinct
-cells under the short-arm long-visitor and irregular-visitor tests at a fixed tilt `λ ≥ 1`. -/
-theorem gas_visits_bound (V : GasVisitsInput) :
-    ∀ l : ℕ, 1 ≤ l → V.failProb l ≤ V.q ^ l := by
-  sorry
-
-/-- Lemma 7.4: supply of `≥ (b_- / 4) m` surviving isolated pairs per good cell with
-simultaneous bad-cell probability `≤ q^l` and kernel monotonicity under obstacle removal. -/
-theorem gas_reserve_pairs (R : GasReserveInput) :
-    (∀ l : ℕ, 1 ≤ l → R.badSetProb l ≤ R.q ^ l) ∧
-    (R.b_minus / 4) * R.m ≤ R.goodPairCount ∧
-    (∀ L₁ L₂ : Finset ℕ, L₁ ⊆ L₂ → R.kernelRatio L₂ ≤ R.kernelRatio L₁) := by
-  sorry
-
-/-- Proposition 8.1: extraction of an edge mask with deletion bound `p^k`,
-winding variance lower bound (8.1), and pointwise density-matrix affinity bound (8.2)
-with explicit uniform readout constant `1 / (32 J_*)` covering both `a ≠ b` and `a = b`. -/
-theorem gas_readout {n : ℕ} [NeZero n] (R : GasReadoutInput n) :
-    (∀ k : ℕ, 1 ≤ k → R.missingEdgeProb k ≤ R.p ^ k) ∧
-    R.condVarH ≤ R.varW1 ∧
-    (∀ z : ℝ × ℝ, (1 / (32 * R.J_star)) * R.ρ * R.affinityAB (0, 0) (R.roundCell z) ≤ R.gamma z) := by
-  sorry
-
-/-- Lemma 8.2: fixed-volume passage of uniform closed-interval bounds on bounded potential
-truncations `f_s, γ` to the full nonnegative measurable interaction (including hard disks)
-with strictly positive limiting partition function `Z_lim > 0`. -/
-theorem gas_cutoff_removal (C : GasCutoffInput) :
-    0 < C.Z_lim ∧
-    (∀ a b : ℝ, (∀ m : ℕ, a ≤ C.fs_trunc m ∧ C.fs_trunc m ≤ b) →
-      a ≤ C.fs_lim ∧ C.fs_lim ≤ b) ∧
-    (∀ (z : ℝ × ℝ) (a b : ℝ), (∀ m : ℕ, a ≤ C.gamma_trunc m z ∧ C.gamma_trunc m z ≤ b) →
-      a ≤ C.gamma_lim z ∧ C.gamma_lim z ≤ b) := by
-  sorry
-
-/-- Proposition 9.1: canonical high-temperature partition function ratio bound
-`Z_{N-k}/Z_N ≤ C_{ρ,T} exp(-c_{ρ,T} k)` for `1 ≤ k ≤ N` above the leading dilute scale
-`4πρ / (log ℓ - log log ℓ - C_*)` (including equality). -/
-theorem gas_high_temp_ratio (H : GasHotRenewalInput) :
-    ∃ C_star : ℝ, 0 < C_star ∧ ∃ ρ₀ : ℝ, ValidDiluteRange C_star ρ₀ ∧
-      ∀ ρ T : ℝ, 0 < ρ → ρ < ρ₀ → highTempEndpoint C_star ρ ≤ T →
-        ∃ δ_dens : ℝ, 0 < δ_dens ∧ ∃ V₀ : ℝ, 0 < V₀ ∧ ∃ C_rt : ℝ, 0 < C_rt ∧ ∃ c_rt : ℝ, 0 < c_rt ∧
-          ∀ (N : ℕ) (V : ℝ), V₀ ≤ V → |(N : ℝ) / V - ρ| ≤ δ_dens →
-            ∀ k : ℕ, 1 ≤ k → k ≤ N →
-              H.Z ρ T N V (N - k) / H.Z ρ T N V N ≤ C_rt * Real.exp (-c_rt * (k : ℝ)) := by
-  sorry
-
-/-- Corollary 10.1(a): nonnegativity and monotonicity in `β ≥ 0` for `C̄_{ab}` (on tori
-and in the centered free-box limit) and for torus twist curvature `I_n(β)`, plus existence
-of the centered free-box thermodynamic limit of `C̄_{ab}` for all `β ≥ 0`. -/
-theorem nishimori_monotone_and_limit (M : NishimoriModel) :
-    (∀ (n : ℕ) [NeZero n] a b β₁ β₂, 0 ≤ β₁ → β₁ ≤ β₂ →
-      0 ≤ M.CbarTorus n β₁ a b ∧ M.CbarTorus n β₁ a b ≤ M.CbarTorus n β₂ a b) ∧
-    (∀ β : ℝ, 0 ≤ β → ∀ a b,
-      Filter.Tendsto (fun L => M.CbarBox L β a b) Filter.atTop (nhds (M.CbarInf β a b))) ∧
-    (∀ a b β₁ β₂, 0 ≤ β₁ → β₁ ≤ β₂ →
-      0 ≤ M.CbarInf β₁ a b ∧ M.CbarInf β₁ a b ≤ M.CbarInf β₂ a b) ∧
-    (∀ (n : ℕ) [NeZero n] β₁ β₂, 0 ≤ β₁ → β₁ ≤ β₂ →
-      0 ≤ M.I_n n β₁ ∧ M.I_n n β₁ ≤ M.I_n n β₂) := by
-  sorry
-
-/-- Corollary 10.1(b): low-temperature two-sided inverse-power correlation bounds
-on tori and in the free-box limit, and strictly positive twist curvature `I_n(β) ≥ π²`. -/
-theorem nishimori_low_temp_bounds (M : NishimoriModel) (ε : ℝ) (hε : 0 < ε) :
-    ∃ β₀ : ℝ, 0 < β₀ ∧ ∃ c_ε : ℝ, 0 < c_ε ∧ ∀ β ≥ β₀,
-      ∃ C_β : ℝ, 0 < C_β ∧ ∃ c_β : ℝ, 0 < c_β ∧ ∃ n₀ : ℕ,
-        (∀ (n : ℕ) [NeZero n], n₀ ≤ n →
-          Real.pi ^ 2 ≤ M.I_n n β ∧
-          ∀ a b : TorusVert n,
-            c_ε * (1 + (torusSupDist a b : ℝ)) ^ (-ε) ≤ M.CbarTorus n β a b ∧
-            M.CbarTorus n β a b ≤ C_β * (1 + (torusSupDist a b : ℝ)) ^ (-c_β)) ∧
-        (∀ a b : ℤ × ℤ,
-          c_ε * (1 + (max (Int.natAbs (a.1 - b.1)) (Int.natAbs (a.2 - b.2)) : ℝ)) ^ (-ε)
-            ≤ M.CbarInf β a b ∧
-          M.CbarInf β a b ≤
-            C_β * (1 + (max (Int.natAbs (a.1 - b.1)) (Int.natAbs (a.2 - b.2)) : ℝ)) ^ (-c_β)) := by
-  sorry
-
-/-- Corollary 10.1(c): high-temperature exponential decay of disorder-averaged
-correlations (tori and free-box limit) and torus twist curvature on the Nishimori line
-for sufficiently small `β > 0`. -/
-theorem nishimori_high_temp_bounds (M : NishimoriModel) :
-    ∃ β₀ : ℝ, 0 < β₀ ∧ ∀ β : ℝ, 0 < β → β ≤ β₀ →
-      ∃ C : ℝ, 0 < C ∧ ∃ c : ℝ, 0 < c ∧
-        (∀ (n : ℕ) [NeZero n],
-          M.I_n n β ≤ C * Real.exp (-c * (n : ℝ)) ∧
-          ∀ a b : TorusVert n,
-            M.CbarTorus n β a b ≤ C * Real.exp (-c * (torusSupDist a b : ℝ))) ∧
-        (∀ a b : ℤ × ℤ,
-          M.CbarInf β a b ≤
-            C * Real.exp (-c * (max (Int.natAbs (a.1 - b.1)) (Int.natAbs (a.2 - b.2)) : ℝ))) := by
-  sorry
-
-/-- Unconditional Section 4.1 monomial mask-cost tail inequality (4.1):
-for `0 ≤ b_i ≤ 1` with `maskCost p b_i ≤ a` split into `K` disjoint-support classes,
-`P(∑ b_i > z M) ≤ min(a / z, K exp(-z M / (2 K)))`. -/
-theorem mask_cost_tail {E : Type*} [Fintype E] [DecidableEq E]
-    {p a z : ℝ} {M K : ℕ} (μ : MaskLaw E p)
-    (b : Fin M → (E → Bool) → ℝ)
-    (supp : Fin M → Finset E)
-    (cls : Fin M → Fin K)
-    (hK : 1 ≤ K) (hM : 1 ≤ M)
-    (hb_nonneg : ∀ i m, 0 ≤ b i m)
-    (hb_le_one : ∀ i m, b i m ≤ 1)
-    (hb_dep : ∀ i, DependsOnlyOn (supp i) (b i))
-    (hdisj : ∀ i j, i ≠ j → cls i = cls j → Disjoint (supp i) (supp j))
-    (hcost : ∀ i, maskCost p (b i) ≤ a)
-    (hz_pos : 0 < z) (hz_le : z ≤ 1)
-    (ha_nonneg : 0 ≤ a)
-    (ha_small : a ≤ z / (2 * (K : ℝ) * (Real.exp 1 - 1))) :
-    μ.probEvent (fun m => z * (M : ℝ) < ∑ i : Fin M, b i m) ≤
-      min (a / z) ((K : ℝ) * Real.exp (-z * (M : ℝ) / (2 * (K : ℝ)))) := by
-  sorry
-
-/-- Unconditional Section 9.3 canonical renewal decay theorem with UNIFORM constants
-depending ONLY on `(K_star, δ, a₁_min)` (independent of `N`, `a`, and `Z`). -/
-theorem canonical_renewal_decay (K_star : ℕ) (hK : 1 ≤ K_star) (δ a₁_min : ℝ)
-    (hδ : 0 < δ) (ha1 : 0 < a₁_min) :
-    ∃ C : ℝ, 0 < C ∧ ∃ c : ℝ, 0 < c ∧
-      ∀ (N : ℕ) (a Z : ℕ → ℝ),
-        a₁_min ≤ a 1 →
-        (∀ k, 0 ≤ a k) →
-        1 + δ ≤ ∑ k ∈ Finset.Icc 1 K_star, a k →
-        (∀ j ≤ N, 0 < Z j) →
-        (∀ j, 1 ≤ j → j ≤ N →
-          ∑ k ∈ Finset.Icc 1 (min j K_star), a k * Z (j - k) ≤ Z j) →
-        ∀ j₀ i : ℕ, j₀ + i ≤ N →
-          Z j₀ / Z (j₀ + i) ≤ C * Real.exp (-c * (i : ℝ)) := by
-  sorry
-
-/-- Unconditional Section 9.4 Gaussian chain exponential decay bound:
-for `μ > 0`, `β > 0`, `x ≥ 0`, every `N : ℕ` satisfies
-`∑_{k=1}^N exp(-μ k) exp(-x² / (4 k β)) ≤ (1 / (1 - exp(-μ / 2))) exp(-x √(μ / (2 β)))`. -/
-theorem gaussian_chain_exponential_decay (μ β x : ℝ) (hμ : 0 < μ) (hβ : 0 < β) (hx : 0 ≤ x)
-    (N : ℕ) :
-    ∑ k ∈ Finset.Icc 1 N, Real.exp (-μ * (k : ℝ)) * Real.exp (-x ^ 2 / (4 * (k : ℝ) * β)) ≤
-      (1 / (1 - Real.exp (-μ / 2))) * Real.exp (-x * Real.sqrt (μ / (2 * β))) := by
-  sorry
-
-/-- Unconditional Section 9.2 spatial-conjugation to pointwise inverse-power decay:
-if `0 ≤ γ ≤ C_bd` and for all small `0 < λ ≤ λ_max`,
-`γ³ ≤ C_lip (1 + K₀ log(1+d)) (1+d)^{-λ + A λ²} + C_sec (1+d)^{-K₀/2}`,
-then `γ ≤ C' (1+d)^{-ν}` for explicit positive `C', ν`. -/
-theorem cell_avg_to_pointwise_power (A lam_max C_lip C_sec C_bd K₀ : ℝ)
-    (hA : 0 < A) (hlam_pos : 0 < lam_max) (hlam_le : lam_max ≤ 1)
-    (hClip : 0 < C_lip) (hCsec : 0 < C_sec) (hCbd : 0 < C_bd) (hK₀ : 0 < K₀) :
-    ∃ C' : ℝ, 0 < C' ∧ ∃ ν : ℝ, 0 < ν ∧ ∀ (d γ : ℝ), 0 ≤ d → 0 ≤ γ → γ ≤ C_bd →
-      (∀ lam : ℝ, 0 < lam → lam ≤ lam_max →
-        γ ^ 3 ≤ C_lip * (1 + K₀ * Real.log (1 + d)) * (1 + d) ^ (-lam + A * lam ^ 2)
-          + C_sec * (1 + d) ^ (-(K₀ / 2))) →
-      γ ≤ C' * (1 + d) ^ (-ν) := by
-  sorry
-
-/-- Unconditional Section 10 McBryan–Spencer shell sum bound:
-for `0 < λ ≤ 1` and `d : ℕ`, `∑_{j=0}^{d-1} (j + 1) (cosh(λ / (j + 1)) - 1) ≤
-(cosh 1 - 1) λ² (1 + log(1 + d))`. -/
-theorem mcbryan_spencer_shell_sum (lam : ℝ) (hlam_pos : 0 < lam) (hlam_le : lam ≤ 1) (d : ℕ) :
-    ∑ j ∈ Finset.range d, ((j : ℝ) + 1) * (Real.cosh (lam / ((j : ℝ) + 1)) - 1) ≤
-      (Real.cosh 1 - 1) * lam ^ 2 * (1 + Real.log (1 + (d : ℝ))) := by
-  sorry
-
-end BoseGas2D
+end
